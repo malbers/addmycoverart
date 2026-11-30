@@ -112,7 +112,7 @@ Ever wondered whether your music really reaches your DAC untouched? **[EverSigna
 ## Where the covers come from
 
 1. **Your own files first.** Many music files carry their album cover inside them. When your tracks do, the app copies that exact image out to `folder.jpg`: your own art, no internet and no guessing. Only albums with no cover inside the files go to step 2.
-2. **MusicBrainz and the Cover Art Archive.** [MusicBrainz](https://musicbrainz.org) is a free, community-run database of music releases: which albums exist, which tracks are on them, in which editions. The [Cover Art Archive](https://coverartarchive.org) is its companion library of album cover images. If the album has a MusicBrainz ID (the Eversolo CD Ripper writes one), the matching cover is used. Otherwise it searches by artist and album, using the tags (FLAC, MP3 old and new, DSF, APE, WavPack and M4A) or, failing that, the folder names. Folder names like `Artist - 2006 - Album - DSF 64` or `Artist = 1977 - Album (Jap Ed) - FLAC 24-96` work: the year and the format are left out of the search. If the tags don't match (a typo, say), it tries the folder name too.
+2. **MusicBrainz and the Cover Art Archive.** [MusicBrainz](https://musicbrainz.org) is a free, community-run database of music releases: which albums exist, which tracks are on them, in which editions. The [Cover Art Archive](https://coverartarchive.org) is its companion library of album cover images. If the album has a MusicBrainz ID (the Eversolo CD Ripper writes one), the matching cover is used. Otherwise it searches by artist and album, using the tags (FLAC, MP3 old and new, MP2, DSF, APE, WavPack and M4A) or, failing that, the folder names. Folder names like `Artist - 2006 - Album - DSF 64` or `Artist = 1977 - Album (Jap Ed) - FLAC 24-96` work: the year and the format are left out of the search. If the tags don't match (a typo, say), it tries the folder name too.
 
 **Fetch all** only saves a match it is confident about: same title, same artist, closest track count. A skipped album is better than the wrong cover. Mix CDs, home recordings and obscure compilations will show up as "Couldn't find", which is expected.
 
@@ -253,6 +253,10 @@ An APK with a different signer did not come from here.
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
 
+**1.1.3** (29 November 2026)
+- **More formats!** Folders of MP2, AAC, WMA, AIFC, ALAC, DTS, AC3/E-AC3, MKA, Musepack, TAK, TTA and OGA files now count as albums, so they get covers too. An old MP2 rip of *(What's the Story) Morning Glory?* finally has its cover. MP2 tags are read like MP3; for the rest the app searches by the folder name.
+- **CD editions first, for real!** Older albums with lots of LP releases (*Dire Straits*, 1978) used to open Find more art on a vinyl edition, because only the earliest few releases were weighed. Now the album's own format is picked before that cut, so a CD rip opens on a CD edition and an SACD on an SACD, whenever MusicBrainz has one. Vinyl is still there with **Next edition**.
+
 **1.1.2** (25 November 2026)
 - **SACD ISOs!** `.iso` files are albums now, each one on its own, even several in one folder. The app reads the disc's own text for the title and artist, and falls back to the file name (`1990 - Violator (DMCD7 2006 SACD Remaster).iso` is searched as *Violator* by the folder's artist). Each ISO gets its own cover and its own pictures. Thanks to Václav H. for the nudge.
 - **Next edition!** Find more art now shows the first edition right away and lists the others while you look, so **Next edition** is instant. No second search, and no starting over at the edition you already saw.
@@ -292,7 +296,7 @@ Newest first. Every version is also on the [releases page](https://github.com/ma
 
 ## Tested on
 
-Eversolo DMP-A6 (Gen 1), firmware 1.6.15 and 1.6.40, Android 11, with CD Ripper FLAC rips, an older MP3 library and SACD ISOs. It should work on other Android-based streamers, but that is untested. Find more art is tested with EverSignal 1.0.13's Full-Screen Album Mode.
+Eversolo DMP-A6 (Gen 1), firmware 1.6.15 and 1.6.40, Android 11, with CD Ripper FLAC rips, an older MP3 library, an MP2 album and SACD ISOs. It should work on other Android-based streamers, but that is untested. Find more art is tested with EverSignal 1.0.13's Full-Screen Album Mode.
 
 ## Feedback
 

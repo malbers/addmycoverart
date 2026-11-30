@@ -213,7 +213,16 @@ public final class ArtLookup {
         for (String[] s : searchTerms(a, t)) {
             int before = ids.size();
             try {
-                for (JSONObject r : search(s[0], s[1], tracksFor(a))) {
+                int tc = tracksFor(a);
+                List<JSONObject> found = search(s[0], s[1], tc);
+                // 1.1.2.1 (Michael: "Keep running into vinyl"; Dire Straits opened on a 1978 LP): search() puts the
+                // earliest release first, and only MAX_CANDIDATES are weighed, so an old album's candidates were all
+                // LPs. Format now ranks right after album/track count and before the date (a stable sort keeps the
+                // rest of search()'s order), so an SACD or CD edition makes the cut when MusicBrainz has one.
+                found.sort(Comparator.<JSONObject>comparingInt(r -> tc <= 0 ? albumFirst(r) : Math.abs(r.optInt("track-count") - tc))
+                        .thenComparing(r -> albumFirst(r))
+                        .thenComparing(r -> formatRank(firstFormat(r), a)));
+                for (JSONObject r : found) {
                     String id = r.optString("id");
                     if (!id.isEmpty() && !ids.contains(id)) ids.add(id);
                     if (ids.size() >= MAX_CANDIDATES + (t.mbAlbumId != null ? 1 : 0)) break;
@@ -397,6 +406,29 @@ public final class ArtLookup {
         JSONObject m = media == null || media.length() == 0 ? null : media.optJSONObject(0);
         String fmt = m == null ? "" : m.optString("format");
         if (!id.isEmpty() && !fmt.isEmpty()) formats.put(id, fmt);
+    }
+
+    static String firstFormat(JSONObject r) {
+        JSONArray media = r.optJSONArray("media");
+        JSONObject m = media == null || media.length() == 0 ? null : media.optJSONObject(0);
+        return m == null ? "" : m.optString("format");
+    }
+
+    /**
+     * iso12: how well a release's format fits the album, lower is better. An SACD ISO or DSD file: SACD, then CD,
+     * then digital. Anything else: CD, then digital, then SACD. Unknown in the middle; vinyl and cassette last
+     * (still offered, just later: Michael may want LP scans).
+     */
+    static int formatRank(String format, Album a) {
+        String f = format == null ? "" : format.toLowerCase(java.util.Locale.ROOT);
+        String n = a.firstAudio == null ? "" : a.firstAudio.getName().toLowerCase(java.util.Locale.ROOT);
+        boolean dsd = n.endsWith(".iso") || n.endsWith(".dsf") || n.endsWith(".dff");
+        if (f.isEmpty()) return 3;
+        if (f.contains("vinyl") || f.contains("cassette") || f.contains("\"") || f.contains("lp")) return 9;
+        if (f.contains("sacd")) return dsd ? 0 : 2;
+        if (f.contains("cd")) return dsd ? 1 : 0;
+        if (f.contains("digital")) return dsd ? 2 : 1;
+        return 4;
     }
 
     /** iso12: the format a search reported for this release, or "" when unknown (e.g. an ID from the tags). */

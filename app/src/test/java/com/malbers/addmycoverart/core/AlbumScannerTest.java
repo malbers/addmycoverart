@@ -58,6 +58,28 @@ public class AlbumScannerTest {
     }
 
     @Test
+    public void mp2FoldersAreAlbums() throws Exception {
+        // 1.1.3: Michael's Oasis "Morning Glory" rip is MP2; it used to look like a folder with no music.
+        dir("Oasis/(What's the Story) Morning Glory", "01 Hello.mp2", "02 Roll With It.MP2");
+        dir("Oasis/Definitely Maybe", "01.mp2", "folder.jpg");
+        ScanResult r = AlbumScanner.scan(tmp.getRoot());
+        assertEquals(1, r.missing.size());
+        assertEquals(1, r.withArt.size());
+    }
+
+    @Test
+    public void moreFormatsCountAsMusic() {
+        // 1.1.3: the common formats the scanner missed (old Windows rips, Dolby/DTS, lossless niche formats).
+        for (String n : new String[]{"a.aac", "a.WMA", "a.aifc", "a.alac", "a.dts", "a.ac3", "a.eac3", "a.ec3",
+                "a.mka", "a.mpc", "a.tak", "a.tta", "a.oga", "a.mp2"}) {
+            assertTrue(n, AlbumScanner.isAudioName(n));
+        }
+        assertFalse(AlbumScanner.isAudioName("a.cue"));
+        assertFalse(AlbumScanner.isAudioName("a.wvc"));
+        assertFalse(AlbumScanner.isAudioName("a.log"));
+    }
+
+    @Test
     public void hiddenFoldersSkippedAndMissingRootIsEmpty() throws Exception {
         dir(".thumbnails", "x.flac");
         assertEquals(0, AlbumScanner.scan(tmp.getRoot()).missing.size());

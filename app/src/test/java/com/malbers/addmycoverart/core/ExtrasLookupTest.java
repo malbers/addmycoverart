@@ -152,4 +152,24 @@ public class ExtrasLookupTest {
         assertEquals("cd", e.close.get(0).releaseId);
         assertEquals("lp", e.close.get(1).releaseId);
     }
+
+    private static String relFmtDate(String id, String format, String date) {
+        return relFmt(id, format).replace("2013-09-30", date);
+    }
+
+    /** 1.1.2.1 (Michael's Dire Straits: three 1978 LPs filled the 3 candidates, the 1983 CD never got weighed). */
+    @Test
+    public void laterCdBeatsEarlierLps() throws Exception {
+        ArtLookupTest.FakeHttp http = new ArtLookupTest.FakeHttp()
+                .on("musicbrainz.org/ws/2/release/?query", "{\"releases\":[" + relFmtDate("lp1", "12\" Vinyl", "1978-10-07")
+                        + "," + relFmtDate("lp2", "12\" Vinyl", "1978-10-08") + "," + relFmtDate("lp3", "Vinyl", "1978-11-01")
+                        + "," + relFmtDate("cd", "CD", "1983-01-01") + "]}")
+                .on("coverartarchive.org/release/lp1/", "{\"images\":[" + img("Front", 1) + "," + img("Back", 2) + "," + img("Medium", 3) + "]}")
+                .on("coverartarchive.org/release/lp2/", "{\"images\":[" + img("Back", 4) + "]}")
+                .on("coverartarchive.org/release/lp3/", "{\"images\":[" + img("Back", 5) + "]}")
+                .on("coverartarchive.org/release/cd/", "{\"images\":[" + img("Back", 6) + "]}");
+        ExtrasLookup.Result r = new ExtrasLookup(http).find(album("/m/Agnes Obel/Aventine", 11), TAGS, true);
+        assertEquals(ExtrasLookup.FOUND, r.state);
+        assertEquals("cd", r.releaseId);
+    }
 }

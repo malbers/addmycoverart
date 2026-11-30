@@ -122,21 +122,9 @@ public final class ExtrasLookup {
         }
     }
 
-    /**
-     * iso12: how well a release's format fits the album, lower is better. An SACD ISO or DSD file: SACD, then CD,
-     * then digital. Anything else: CD, then digital, then SACD. Unknown in the middle; vinyl and cassette last
-     * (still offered, just later: Michael may want LP scans).
-     */
+    /** iso12: see {@link ArtLookup#formatRank}. */
     static int formatRank(String format, Album a) {
-        String f = format == null ? "" : format.toLowerCase(java.util.Locale.ROOT);
-        String n = a.firstAudio == null ? "" : a.firstAudio.getName().toLowerCase(java.util.Locale.ROOT);
-        boolean dsd = n.endsWith(".iso") || n.endsWith(".dsf") || n.endsWith(".dff");
-        if (f.isEmpty()) return 3;
-        if (f.contains("vinyl") || f.contains("cassette") || f.contains("\"") || f.contains("lp")) return 9;
-        if (f.contains("sacd")) return dsd ? 0 : 2;
-        if (f.contains("cd")) return dsd ? 1 : 0;
-        if (f.contains("digital")) return dsd ? 2 : 1;
-        return 4;
+        return ArtLookup.formatRank(format, a);
     }
 
     /** No confident match: the close ones that have pictures, else NOT_IN_DATABASE. */

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 public final class AlbumScanner {
     private static final int MAX_DEPTH = 8;
     private static final Pattern ART = Pattern.compile("(folder|album|cover|front)\\.(jpe?g|png)");
-    private static final Pattern AUDIO = Pattern.compile(".*\\.(flac|wav|mp3|m4a|aiff?|dsf|dff|ape|wv|ogg|opus|iso)");
+    private static final Pattern AUDIO = Pattern.compile(".*\\.(flac|wav|mp3|mp2|m4a|aac|alac|aiff?|aifc|dsf|dff|ape|wv|ogg|oga|opus|wma|mka|mpc|tak|tta|dts|e?ac3|ec3|iso)");
 
     private AlbumScanner() {}
 

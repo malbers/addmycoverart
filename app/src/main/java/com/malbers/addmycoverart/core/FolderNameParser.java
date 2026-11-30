@@ -20,7 +20,7 @@ public final class FolderNameParser {
     private static final Pattern YEAR = Pattern.compile("(19|20)\\d{2}");
     /** A format part: "FLAC", "FLAC 24-96", "DSF 512", "Mp3", "Wv", "APE", "SACD"... */
     private static final Pattern FORMAT = Pattern.compile(
-            "(?i)(flac|alac|wav|aiff?|dsf|dff|dsd\\d*|sacd(\\s+iso)?|iso|ape|wv|wavpack|mp3|m4a|aac|ogg|opus|mqa|hi-?res)"
+            "(?i)(flac|alac|wav|aiff?|dsf|dff|dsd\\d*|sacd(\\s+iso)?|iso|ape|wv|wavpack|mp3|mp2|m4a|aac|ogg|opus|wma|dts|ac3|tak|mqa|hi-?res)"
                     + "(\\s+[0-9][0-9./x -]*\\s*(k|khz|kbps|bit)?)?");
     /** A bare number left after a format word: the "64" in "DSF - 64". */
     private static final Pattern NUMBERS = Pattern.compile("(?i)[0-9][0-9./x -]*\\s*(k|khz|kbps|bit)?");
@@ -31,7 +31,7 @@ public final class FolderNameParser {
     private static final Pattern UNKNOWN = Pattern.compile("(?i)unknown( album)?|untitled( album)?|no (album|title)");
     /** Folders that hold albums but name no artist (Michael's "Compilations", the "Music" root). */
     private static final Pattern NOT_AN_ARTIST = Pattern.compile(
-            "(?i)compilations?|various( artists)?|va|soundtracks?|samples?|music|mp3s?|flac|albums?|storage|download|eversolomusic"
+            "(?i)compilations?|various( artists)?|va|soundtracks?|samples?|music|mp[23]s?|flac|albums?|storage|download|eversolomusic"
                     + "|isos?|sacds?|dsd|dsf|hi-?res");
 
     private FolderNameParser() {}

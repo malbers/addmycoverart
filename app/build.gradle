@@ -11,8 +11,8 @@ android {
         minSdk 26
         // 29 keeps legacy file access working on Android 11 streamers such as the Eversolo DMP-A6.
         targetSdk 29
-        versionCode 62
-        versionName '1.1.2'
+        versionCode 65
+        versionName '1.1.3'
         buildConfigField 'String', 'USER_AGENT', "\"AddMyCoverArt/${versionName} ( https://youtube.com/@malbers )\""
     }
 
