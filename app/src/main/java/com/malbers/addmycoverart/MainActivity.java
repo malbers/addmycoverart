@@ -437,7 +437,27 @@ public class MainActivity extends Activity {
         text.addView(para);
         text.addView(step("1", "Turn on “Allow access to manage all files”, then come back."), stepParams(28));
         text.addView(step("2", "Tap Allow on the pop-up."), stepParams(12));
-        body.addView(text, Ui.weight(1));
+        // 1.1.4 (Pierre C. stopped here: "Trop peur", too scared; Michael: "we don't add anything automatically. You
+        // choose it yourself"). Checked in code 12/04: covers, extras and the rip report are written only after a tap
+        // (Fetch / Save / Save report); scanning and browsing only read; logs and previews stay in the app's own storage.
+        TextView calm = Theme.lineHeight(Theme.text(this, "Nothing is added automatically. Browsing and scanning only read, "
+                + "and a picture is saved only when you tap to fetch or save it. Android calls this “manage all files”, "
+                + "which sounds bigger than it is: it's the only switch that lets an app see the music on a drive.",
+                18, 400, Theme.TEXT_2), 1.45f);
+        calm.setMaxWidth(Theme.d(620));
+        text.addView(calm, stepParams(22));
+        // 1.1.4 (Pierre C., 2026-12-04): on a taller-scaled screen the steps fell below the edge and nothing scrolled
+        // (no mouse; touch and arrow keys did nothing). The text now scrolls by touch, wheel or Up/Down (focusable),
+        // shows its scrollbar, and stays vertically centred when it fits.
+        text.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ScrollView textScroll = new android.widget.ScrollView(this);
+        textScroll.setFillViewport(true);
+        textScroll.setVerticalScrollBarEnabled(true);
+        textScroll.setScrollbarFadingEnabled(false);
+        textScroll.setFocusable(true);
+        textScroll.addView(text, new android.widget.FrameLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        body.addView(textScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
 
         LinearLayout right = Ui.column(this);
         LinearLayout card = Ui.column(this);
