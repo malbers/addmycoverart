@@ -2067,13 +2067,45 @@ public class MainActivity extends Activity {
     /** Opens the full-screen viewer at picture i; on close, focus goes to the thumbnail of the last picture shown. */
     private void openViewer(int i) {
         if (viewPics.isEmpty()) return;
+        Album a = viewAlbum;
+        boolean[] deleted = {false};
+        // 1.1.5 (Václav H.; Michael: compare them full screen, keep the one you like, "the user is always in control")
+        PictureViewer.Deleter del = a == null ? null : new PictureViewer.Deleter() {
+            @Override public String warning(File f) {
+                return com.malbers.addmycoverart.core.PictureDelete.isCover(a, f)
+                        ? "This is the album's cover. The Eversolo shows no cover for this album until you add another."
+                        : null;
+            }
+            @Override public boolean delete(File f) {
+                boolean ok = com.malbers.addmycoverart.core.PictureDelete.delete(a, f);
+                if (ok) deleted[0] = true;
+                return ok;
+            }
+            @Override public boolean canSetCover(File f) { return com.malbers.addmycoverart.core.SetCover.canSet(a, f); }
+            @Override public File coverTarget(File f) { return com.malbers.addmycoverart.core.SetCover.target(a, f); }
+            @Override public File currentCover() { return com.malbers.addmycoverart.core.SetCover.current(a); }
+            @Override public File setCover(File f) {
+                try {
+                    File out = com.malbers.addmycoverart.core.SetCover.apply(a, f);
+                    if (out != null) deleted[0] = true;   // page re-lists; CoverLoader's key has size + mtime
+                    return out;
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+        };
         PictureViewer.show(this, new ArrayList<>(viewPics), new ArrayList<>(viewLabels), i, last -> {
+            if (deleted[0]) { renderAlbum(); return; }   // re-list what's really on the drive
             if (last >= 0 && last < viewCells.size() && viewCells.get(last) != null) viewCells.get(last).requestFocus();
-        });
+        }, null, del);
     }
+
+    /** 1.1.5: the album whose pictures the viewer is showing (set by hereRow). */
+    private Album viewAlbum;
 
     /** Every picture in the album folder, then in its Scan/ folder, as thumbnails with their names. Tap = full screen. */
     private View hereRow(Album a) {
+        viewAlbum = a;
         viewPics.clear();
         viewLabels.clear();
         viewCells.clear();

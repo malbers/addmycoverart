@@ -42,6 +42,31 @@ public final class PictureViewer {
         void fetch(int i, java.util.function.Consumer<File> done);
     }
 
+    /**
+     * 1.1.5 (Václav H.; Michael: "the user is always in control"): the album page's own pictures can be deleted, one
+     * at a time, from here. Never automatic: a visible Delete pill (or a long press, or holding OK on a remote) opens a
+     * confirm dialog that names the file and its size; Cancel has the focus.
+     */
+    public interface Deleter {
+        /** Extra warning for this picture (e.g. it's the album's cover), or null. */
+        String warning(File f);
+
+        /** Delete it (off nothing: a single small file). True when it is gone. */
+        boolean delete(File f);
+
+        /** 1.1.5 Set as cover: offered for this picture? */
+        default boolean canSetCover(File f) { return false; }
+
+        /** The file it would become (e.g. front.jpg). */
+        default File coverTarget(File f) { return null; }
+
+        /** The cover it would replace, or null. */
+        default File currentCover() { return null; }
+
+        /** Make it the cover; the new cover file, or null on failure. */
+        default File setCover(File f) { return null; }
+    }
+
     private PictureViewer() {}
 
     /** "1200 × 1200 · 425 KB  ·  " (pixel size from the header only, no decode), or "" when unreadable. */
@@ -64,8 +89,14 @@ public final class PictureViewer {
     }
 
     public static void show(Context c, List<File> pics0, List<String> labels, int start, OnClose onClose, Upgrader up) {
+        show(c, pics0, labels, start, onClose, up, null);
+    }
+
+    public static void show(Context c, List<File> pics0, List<String> labels0, int start, OnClose onClose, Upgrader up,
+                            Deleter del) {
         if (pics0.isEmpty()) return;
         List<File> pics = new java.util.ArrayList<>(pics0);
+        List<String> labels = new java.util.ArrayList<>(labels0);
         boolean[] failed = new boolean[pics.size()];
         Dialog d = new Dialog(c, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         Window w = d.getWindow();
@@ -174,9 +205,110 @@ public final class PictureViewer {
         Runnable next = () -> { if (at[0] < pics.size() - 1) { at[0]++; showAt[0].run(); } };
         Runnable prev = () -> { if (at[0] > 0) { at[0]--; showAt[0].run(); } };
 
+        // 1.1.5: delete the picture on screen, only after a confirm. After a delete the viewer reopens on the
+        // remaining pictures at the same spot (the dots, counter and arrays are rebuilt that way, nothing stale).
+        boolean[] silent = {false};
+        Runnable askDelete = () -> {
+            if (del == null) return;
+            int i = at[0];
+            if (up != null && up.isPreview(i)) return;   // not a file on the drive yet
+            File f = pics.get(i);
+            String size = sizeOf(f).replaceAll("\\s*·\\s*$", "").trim();
+            String warn = del.warning(f);
+            String msg = f.getName() + (size.isEmpty() ? "" : "\n" + size) + (warn == null ? "" : "\n\n" + warn)
+                    + "\n\nThis can't be undone.";
+            android.app.AlertDialog ad = new android.app.AlertDialog.Builder(c, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                    .setTitle("Delete this picture?")
+                    .setMessage(msg)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (x, y) -> {
+                        if (!del.delete(f)) {
+                            android.widget.Toast.makeText(c, "Couldn't delete " + f.getName(), android.widget.Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        android.widget.Toast.makeText(c, "Deleted " + f.getName(), android.widget.Toast.LENGTH_SHORT).show();
+                        List<File> restP = new java.util.ArrayList<>(pics);
+                        List<String> restL = new java.util.ArrayList<>(labels);
+                        restP.remove(i);
+                        restL.remove(i);
+                        silent[0] = true;
+                        d.dismiss();
+                        if (restP.isEmpty()) { if (onClose != null) onClose.closed(-1); }
+                        else show(c, restP, restL, Math.min(i, restP.size() - 1), onClose, null, del);
+                    })
+                    .create();
+            ad.show();
+            android.widget.Button cancel = ad.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
+            if (cancel != null) cancel.requestFocus();   // the safe choice has the focus (remote OK = Cancel)
+        };
+        // 1.1.5 (Michael: "I'd want to set front-2.jpg to be front.jpg"): make the picture on screen the cover.
+        Runnable askCover = () -> {
+            if (del == null) return;
+            int i = at[0];
+            if (up != null && up.isPreview(i)) return;
+            File f = pics.get(i);
+            if (!del.canSetCover(f)) return;
+            File to = del.coverTarget(f), cur = del.currentCover();
+            if (to == null) return;
+            String size = sizeOf(f).replaceAll("\\s*·\\s*$", "").trim();
+            String msg = f.getName() + (size.isEmpty() ? "" : "  (" + size + ")") + "\nbecomes " + to.getName() + ", the album's cover.";
+            if (cur != null) {
+                String cs = sizeOf(cur).replaceAll("\\s*·\\s*$", "").trim();
+                msg += "\n\nIt replaces the current cover, " + cur.getName() + (cs.isEmpty() ? "" : "  (" + cs + ")") + ". This can't be undone.";
+            }
+            android.app.AlertDialog ad = new android.app.AlertDialog.Builder(c, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                    .setTitle("Set as cover?")
+                    .setMessage(msg)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Set as cover", (x, y) -> {
+                        File out = del.setCover(f);
+                        if (out == null) {
+                            android.widget.Toast.makeText(c, "Couldn't set " + f.getName() + " as the cover", android.widget.Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        android.widget.Toast.makeText(c, out.getName() + " is now the cover", android.widget.Toast.LENGTH_LONG).show();
+                        d.dismiss();   // the album page reloads from the drive (names have changed)
+                    })
+                    .create();
+            ad.show();
+            android.widget.Button cancel = ad.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
+            if (cancel != null) cancel.requestFocus();
+        };
+        TextView[] coverPill = {null};
+        if (del != null) {
+            // visible pills, bottom right (app UI rule: no hidden controls; long press is only a shortcut for Delete)
+            // stacked (Michael: side by side they covered the cover and the "x of x" label); on the A6's wide screen a
+            // cover leaves black bars at the sides, and a narrow column sits in the right one
+            android.widget.LinearLayout acts = new android.widget.LinearLayout(c);
+            acts.setOrientation(android.widget.LinearLayout.VERTICAL);
+            acts.setGravity(Gravity.END);
+            coverPill[0] = Theme.button(c, "Set as cover", Theme.GHOST, v -> askCover.run());
+            TextView delete = Theme.button(c, "Delete", Theme.GHOST, v -> askDelete.run());
+            android.widget.LinearLayout.LayoutParams full = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            android.widget.LinearLayout.LayoutParams gap = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            gap.topMargin = Theme.d(10);
+            acts.addView(coverPill[0], full);
+            acts.addView(delete, gap);
+            FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+            dl.bottomMargin = Theme.d(16);
+            dl.rightMargin = Theme.d(24);
+            root.addView(acts, dl);
+            Runnable base = showAt[0];
+            showAt[0] = () -> {   // Set as cover only where it applies (not on the cover itself, JPG/PNG only)
+                base.run();
+                int i = at[0];
+                boolean ok = !(up != null && up.isPreview(i)) && del.canSetCover(pics.get(i));
+                coverPill[0].setVisibility(ok ? android.view.View.VISIBLE : android.view.View.GONE);
+            };
+        }
+
         GestureDetector g = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) { d.dismiss(); return true; }
+            @Override public void onLongPress(MotionEvent e) { askDelete.run(); }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (Math.abs(vx) < Math.abs(vy)) return false;
                 if (vx < 0) next.run(); else prev.run();
@@ -191,21 +323,35 @@ public final class PictureViewer {
             if (s < 0) next.run(); else if (s > 0) prev.run();
             return true;
         });
+        boolean[] heldOk = {false};
         d.setOnKeyListener((dlg, key, e) -> {
+            // 1.1.5: OK closes on RELEASE, so holding OK (a remote's long press) can open Delete instead
+            if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
+                if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (e.getRepeatCount() > 0 && !heldOk[0] && del != null) { heldOk[0] = true; askDelete.run(); }
+                    return true;
+                }
+                if (e.getAction() == KeyEvent.ACTION_UP) {
+                    if (!heldOk[0]) d.dismiss();
+                    heldOk[0] = false;
+                    return true;
+                }
+                return false;
+            }
+            if (del != null && (key == KeyEvent.KEYCODE_DEL || key == KeyEvent.KEYCODE_FORWARD_DEL)
+                    && e.getAction() == KeyEvent.ACTION_DOWN) { askDelete.run(); return true; }
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             switch (key) {
                 case KeyEvent.KEYCODE_DPAD_RIGHT: case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_PAGE_DOWN:
                     next.run(); return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_PAGE_UP:
                     prev.run(); return true;
-                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                    d.dismiss(); return true;
                 default: return false;
             }
         });
         d.setOnDismissListener(x -> {
             if (pending[0] != null) pending[0].cancel(true);
-            if (onClose != null) onClose.closed(at[0]);
+            if (!silent[0] && onClose != null) onClose.closed(at[0]);
         });
         d.setContentView(root);
         d.show();

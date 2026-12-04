@@ -106,6 +106,7 @@ Ever wondered whether your music really reaches your DAC untouched? **[EverSigna
 - It never overwrites art. An album that already has `folder.jpg`, `album.jpg`, `cover.jpg` or `front.jpg` is skipped, and a picture saved into `Scans` never replaces one that's there. Nor does it save the same picture twice: pictures you already have are marked **Already saved**.
 - In your music folders, it only ever creates `folder.jpg` next to your tracks (for an SACD ISO sharing its folder, `<ISO name>.jpg` next to the ISO), and the pictures you pick with Find more art, in the album's `Scans` folder. Delete them and the album is back how it was.
 - It never deletes a broken cover file (an empty one, or a PDF named `album.jpg`); it just doesn't count it as a cover.
+- It never deletes or replaces anything on its own. From 1.1.5 you can, yourself, from the full-screen viewer on an album's page: **Delete** one picture, or **Set as cover** to make a picture the album's cover (replacing the old one only after you confirm). Only pictures, and only in that album's folder and its `Scans` folder; a music file can never be touched.
 - The only other files it writes go to the Eversolo's Download folder, and only when you ask: a saved rip report, or a downloaded update.
 - No Google Play, no Google services, no accounts, no analytics.
 
@@ -252,6 +253,10 @@ An APK with a different signer did not come from here.
 ## What's new
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
+
+**1.1.5** (4 December 2026)
+- **Keep the best picture, delete the rest!** Saved two covers or a booklet page twice? Open the album page, tap a picture and step through them full screen, with each one's size in pixels and on the drive, so you can see which is bigger. Tap **Delete** on the one you don't want (or long-press it, or hold OK on a remote). The app always asks first and names the file; Cancel is the default. Only pictures in that album, never music, and never anything on its own. Thanks to Václav H. for the idea.
+- **Set as cover!** Found a sharper cover in `Scans`? Tap **Set as cover** on it and it becomes the album's cover (`Scans/front-2.jpg` becomes `front.jpg`). If the album already has a cover, the app shows both files and sizes and asks before replacing it.
 
 **1.1.4** (4 December 2026)
 - **The first screen scrolls!** On some screens the setup steps under "One permission first" fell below the edge and couldn't be reached. The text now scrolls by touch, mouse wheel or the Up and Down arrows, with a scrollbar so you can see there's more. Thanks to Pierre C. for catching it.
