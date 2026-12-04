@@ -253,6 +253,10 @@ An APK with a different signer did not come from here.
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
 
+**1.1.4** (4 December 2026)
+- **The first screen scrolls!** On some screens the setup steps under "One permission first" fell below the edge and couldn't be reached. The text now scrolls by touch, mouse wheel or the Up and Down arrows, with a scrollbar so you can see there's more. Thanks to Pierre C. for catching it.
+- **What the permission means, in plain words.** Android calls it "manage all files", which sounds bigger than it is. The first screen now says so: nothing is added automatically, browsing and scanning only read, and a picture is saved only when you tap to fetch or save it.
+
 **1.1.3** (29 November 2026)
 - **More formats!** Folders of MP2, AAC, WMA, AIFC, ALAC, DTS, AC3/E-AC3, MKA, Musepack, TAK, TTA and OGA files now count as albums, so they get covers too. An old MP2 rip of *(What's the Story) Morning Glory?* finally has its cover. MP2 tags are read like MP3; for the rest the app searches by the folder name.
 - **CD editions first, for real!** Older albums with lots of LP releases (*Dire Straits*, 1978) used to open Find more art on a vinyl edition, because only the earliest few releases were weighed. Now the album's own format is picked before that cut, so a CD rip opens on a CD edition and an SACD on an SACD, whenever MusicBrainz has one. Vinyl is still there with **Next edition**.
