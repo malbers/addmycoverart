@@ -4,7 +4,12 @@ An APK for the Eversolo DMP (tested on DMP-A6) that fills in missing album art o
 
 Built for the Eversolo DMP-A6, where CD rips made before the CD Ripper fix often have no artwork. It runs on the device itself, so there is no PC, no network share and no tagging software involved.
 
+> [!TIP]
+> **Pairs with [EverSignal](https://github.com/malbers/eversignal), my free now-playing app for Eversolo streamers.** The booklets and back covers you find here show up in EverSignal's Full-Screen Album Mode while the album plays. And from EverSignal 1.0.20 (in beta now), an album with just its cover sends you straight here to find more.
+
 > **Made by Michael Albers.** I make honest videos about budget audio equipment, including a lot of Eversolo DMP-A6 how-tos. If this app helped you, come find more on my YouTube channel: **[youtube.com/@malbers](https://www.youtube.com/@malbers)**
+>
+> **Enjoying AddMyCoverArt?** It's free. If you'd like to support it, you can [buy me a coffee](https://paypal.me/malberseversolo) or [subscribe to my YouTube channel](https://www.youtube.com/@malbers?sub_confirmation=1). Either one keeps me going. Thank you!
 
 ![Your music as covers: artist mosaics, albums without a cover in orange, and how many already have extra art (2/2)](docs/screenshots/v110/1-browse.jpg)
 
@@ -37,9 +42,11 @@ https://github.com/user-attachments/assets/54d0f010-9a96-4dae-8f8f-98a5bba33a92
 - [What's new](#whats-new)
 - [Tested on](#tested-on)
 - [Feedback](#feedback)
+- [Donate](#donate)
 - [Building from source](#building-from-source)
 - [Credits](#credits)
 - [Licence](#licence)
+- [My other apps](#my-other-apps)
 
 ## What people are saying
 
@@ -314,6 +321,10 @@ Eversolo DMP-A6 (Gen 1), firmware 1.6.15 and 1.6.40, Android 11, with CD Ripper 
 
 Found a bug, have an idea, or got a question? **[Tell me here](https://docs.google.com/forms/d/e/1FAIpQLSdjVVL_qZD5tC7SnQKodsrbxz4l9FdBz-dS77bGRA5S5a21bQ/viewform)**. It's a short form, no account needed, and I read every one. If you're on GitHub, you can also [open an issue](https://github.com/malbers/addmycoverart/issues).
 
+## Donate
+
+AddMyCoverArt is free. If it has filled in your shelf and you'd like to say thanks, you can [buy me a coffee](https://paypal.me/malberseversolo). Not a PayPal person? [Subscribing to my YouTube channel](https://www.youtube.com/@malbers?sub_confirmation=1) helps too. Thank you!
+
 ## Building from source
 
 Java, plain Android SDK, no third-party libraries. JDK 17, then:
@@ -336,4 +347,18 @@ You're welcome to use it, modify it, build on it and send improvements. If you r
 
 Contributions are welcome. Anything you submit to this repository is accepted under the same Apache 2.0 licence.
 
-Also from me: [FixMyRips](https://github.com/malbers/fixmyrips) fixes the tags on the same Eversolo rips, and tells you from your phone whether a CD is already ripped. [EverSignal](https://github.com/malbers/eversignal) shows what your DMP-A6 is playing, all the way to the DAC, and whether it is bit-perfect.
+## My other apps
+
+Free, and made for the same Eversolo:
+
+### 📊 EverSignal: see what your Eversolo is really playing
+
+Ever wondered whether your music reaches your DAC untouched? **[EverSignal](https://github.com/malbers/eversignal)** is a now-playing screen for Eversolo streamers (DMP-A6, A8, T8, T10, Play and more) that shows the whole signal path, from the file to the output port, and tells you in plain words whether it's bit-perfect. It measures each album's dynamic range right on the Eversolo, shows lyrics in time with the music, and its Full-Screen Album Mode turns the booklet pages AddMyCoverArt finds into a slideshow while the album plays. On an album with just its cover, one tap brings you straight back here to find more.
+
+**[Get EverSignal](https://github.com/malbers/eversignal#download)** · same install as this one.
+
+### 🔧 FixMyRips: fix the tags on your rips
+
+**[FixMyRips](https://github.com/malbers/fixmyrips)** fixes the tags the Eversolo CD Ripper leaves broken (track numbers that start at 0, missing track totals, missing disc numbers), shows every change before making it, and lets you undo it. Bonus: scan a CD's barcode with your phone and it tells you whether that disc is already ripped.
+
+And the videos that go with all three: **[youtube.com/@malbers](https://www.youtube.com/@malbers)**
