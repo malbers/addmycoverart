@@ -85,8 +85,48 @@ public class MainActivity extends Activity {
         root = Ui.column(this);
         root.setBackgroundColor(Theme.GROUND);
         setContentView(root);
+        readOpen(getIntent());
         start();
         checkForUpdate();
+    }
+
+    // ---------- 1.1.6: opened by EverSignal on the playing album ----------
+
+    /** The album EverSignal asked for, until it is opened (after the access screen, if access isn't granted yet). */
+    private String openTrack, openDir;
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        readOpen(i);
+        if (openTrack != null || openDir != null) start();
+    }
+
+    private void readOpen(Intent i) {
+        if (i == null) return;
+        String t = i.getStringExtra(com.malbers.addmycoverart.core.OpenFromApp.EXTRA_TRACK_PATH);
+        String d = i.getStringExtra(com.malbers.addmycoverart.core.OpenFromApp.EXTRA_ALBUM_DIR);
+        if (t == null && d == null) return;
+        openTrack = t; openDir = d;
+        i.removeExtra(com.malbers.addmycoverart.core.OpenFromApp.EXTRA_TRACK_PATH);   // once, never again on resume
+        i.removeExtra(com.malbers.addmycoverart.core.OpenFromApp.EXTRA_ALBUM_DIR);
+    }
+
+    /** Opens the album EverSignal asked for (or its folder, when it isn't one album). False = nothing was asked. */
+    private boolean openFromApp() {
+        if (openTrack == null && openDir == null) return false;
+        String t = openTrack, d = openDir;
+        openTrack = null; openDir = null;
+        new Thread(() -> {
+            com.malbers.addmycoverart.core.Album a = com.malbers.addmycoverart.core.OpenFromApp.albumFor(t, d);
+            File f = a == null ? com.malbers.addmycoverart.core.OpenFromApp.folderFor(t, d) : null;
+            runOnUiThread(() -> {
+                if (a != null) showAlbum(a, FROM_APP);
+                else showBrowse(f);   // null = the main screen
+            });
+        }, "open").start();
+        return true;
     }
 
     @Override
@@ -103,6 +143,7 @@ public class MainActivity extends Activity {
 
     private void start() {
         if (!hasAccess()) { showAccess(); return; }
+        if (openFromApp()) return;   // 1.1.6: EverSignal sent an album
         // tags5: a fresh launch opens the main screen (Michael kept landing on the last folder he'd scanned,
         // "even if I wasn't there last time"); Back from an album still returns to where he was
         showBrowse(null);
@@ -1024,6 +1065,8 @@ public class MainActivity extends Activity {
     // ---------- album page (P2: the cover and details, enough for the one-album rule; the panel is P3) ----------
 
     private static final int FROM_BROWSE = 0, FROM_SCAN = 1, FROM_RESULTS = 2, FROM_REPORT = 3;
+    /** 1.1.6: opened by EverSignal; Back from the album goes back to EverSignal. */
+    private static final int FROM_APP = 4;
     private Album album;
     private int albumFrom;
 
@@ -2225,10 +2268,12 @@ public class MainActivity extends Activity {
         if (albumFrom == FROM_BROWSE) return backLabel(album.sharedIso ? album.dir.getName() : aboveName);
         if (albumFrom == FROM_SCAN) return backLabel(aboveName);
         if (albumFrom == FROM_REPORT) return "‹ Back to report";
+        if (albumFrom == FROM_APP) return "‹ Back to EverSignal";
         return "‹ Back to albums";
     }
 
     private void albumBack() {
+        if (albumFrom == FROM_APP) { finish(); return; }   // 1.1.6: back to EverSignal, where you came from
         restoreNext = true;
         if (albumFrom == FROM_BROWSE) showBrowse(album.sharedIso ? album.dir : album.dir.getParentFile());
         else if (albumFrom == FROM_SCAN) showBrowse(scanRoot);
