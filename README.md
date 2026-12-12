@@ -261,6 +261,9 @@ An APK with a different signer did not come from here.
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
 
+**1.1.7** (12 December 2026)
+- **Delete moved out of the way!** In the full-screen viewer, **Delete** now sits on its own at the top right, away from **Set as cover** at the bottom right, so you can't hit one when you meant the other. It still asks first and names the file, with Cancel the default. Thanks to Pierre C.
+
 **1.1.6** (9 December 2026)
 - **Straight from EverSignal to your album!** In EverSignal's Full-Screen Album Mode, an album with only its cover now offers **Open AddMyCoverArt**. One tap opens that album's page here, with **Find more art** ready, and Back takes you back to EverSignal. Works with SACD ISOs too. Needs EverSignal 1.0.20 or newer (in beta now).
 
