@@ -5,7 +5,7 @@ An APK for the Eversolo DMP (tested on DMP-A6) that fills in missing album art o
 Built for the Eversolo DMP-A6, where CD rips made before the CD Ripper fix often have no artwork. It runs on the device itself, so there is no PC, no network share and no tagging software involved.
 
 > [!TIP]
-> **Pairs with [EverSignal](https://github.com/malbers/eversignal), my free now-playing app for Eversolo streamers.** The booklets and back covers you find here show up in EverSignal's Full-Screen Album Mode while the album plays. And from EverSignal 1.0.20 (in beta now), an album with just its cover sends you straight here to find more.
+> **Pairs with [EverSignal](https://github.com/malbers/eversignal), my free now-playing app for Eversolo streamers.** The booklets and back covers you find here show up in EverSignal's Full-Screen Album Mode while the album plays. And from EverSignal 1.0.20, an album with just its cover sends you straight here to find more.
 
 > **Made by Michael Albers.** I make honest videos about budget audio equipment, including a lot of Eversolo DMP-A6 how-tos. If this app helped you, come find more on my YouTube channel: **[youtube.com/@malbers](https://www.youtube.com/@malbers)**
 >
@@ -265,7 +265,7 @@ Newest first. Every version is also on the [releases page](https://github.com/ma
 - **Delete moved out of the way!** In the full-screen viewer, **Delete** now sits on its own at the top right, away from **Set as cover** at the bottom right, so you can't hit one when you meant the other. It still asks first and names the file, with Cancel the default. Thanks to Pierre C.
 
 **1.1.6** (9 December 2026)
-- **Straight from EverSignal to your album!** In EverSignal's Full-Screen Album Mode, an album with only its cover now offers **Open AddMyCoverArt**. One tap opens that album's page here, with **Find more art** ready, and Back takes you back to EverSignal. Works with SACD ISOs too. Needs EverSignal 1.0.20 or newer (in beta now).
+- **Straight from EverSignal to your album!** In EverSignal's Full-Screen Album Mode, an album with only its cover now offers **Open AddMyCoverArt**. One tap opens that album's page here, with **Find more art** ready, and Back takes you back to EverSignal. Works with SACD ISOs too. Needs EverSignal 1.0.20 or newer.
 
 **1.1.5** (4 December 2026)
 - **Keep the best picture, delete the rest!** Saved two covers or a booklet page twice? Open the album page, tap a picture and step through them full screen, with each one's size in pixels and on the drive, so you can see which is bigger. Tap **Delete** on the one you don't want (or long-press it, or hold OK on a remote). The app always asks first and names the file; Cancel is the default. Only pictures in that album, never music, and never anything on its own. Thanks to Václav H. for the idea.
