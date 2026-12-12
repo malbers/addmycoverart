@@ -279,23 +279,24 @@ public final class PictureViewer {
             // visible pills, bottom right (app UI rule: no hidden controls; long press is only a shortcut for Delete)
             // stacked (Michael: side by side they covered the cover and the "x of x" label); on the A6's wide screen a
             // cover leaves black bars at the sides, and a narrow column sits in the right one
-            android.widget.LinearLayout acts = new android.widget.LinearLayout(c);
-            acts.setOrientation(android.widget.LinearLayout.VERTICAL);
-            acts.setGravity(Gravity.END);
+            // 1.1.7 (AM1, Pierre C. 12/11 deleted a cover by accident, Delete sat right under Set as cover; Michael:
+            // "move delete somewhere else (safer)"): Set as cover stays alone bottom right; Delete gets its own corner,
+            // top LEFT (top right sits by the Eversolo's own spinning disc). Still a visible pill; long press stays a
+            // shortcut; the confirm (Cancel focused) is unchanged.
+            // test2 (Michael on the Gen 1: top left is "a weird spot there, let's move it top right"): top RIGHT, 26 further
+            // in than the bottom pill, the same room EverSignal's ZOOM keeps from the Eversolo's spinning disc.
             coverPill[0] = Theme.button(c, "Set as cover", Theme.GHOST, v -> askCover.run());
             TextView delete = Theme.button(c, "Delete", Theme.GHOST, v -> askDelete.run());
-            android.widget.LinearLayout.LayoutParams full = new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            android.widget.LinearLayout.LayoutParams gap = new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            gap.topMargin = Theme.d(10);
-            acts.addView(coverPill[0], full);
-            acts.addView(delete, gap);
             FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
             dl.bottomMargin = Theme.d(16);
             dl.rightMargin = Theme.d(24);
-            root.addView(acts, dl);
+            root.addView(coverPill[0], dl);
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            tl.topMargin = Theme.d(16);
+            tl.rightMargin = Theme.d(50);
+            root.addView(delete, tl);
             Runnable base = showAt[0];
             showAt[0] = () -> {   // Set as cover only where it applies (not on the cover itself, JPG/PNG only)
                 base.run();
