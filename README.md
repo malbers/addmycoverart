@@ -107,6 +107,10 @@ And the bonus: scan a CD's barcode with your phone, standing at your shelf, and 
 
 Ever wondered whether your music really reaches your DAC untouched? **[EverSignal](https://github.com/malbers/eversignal)** is a now-playing screen for the Eversolo DMP-A6 that shows the whole signal path, from the file to the output port, and tells you whether it's bit-perfect. It measures each album's dynamic range, shows lyrics, and its Full-Screen Album Mode turns the booklet pages AddMyCoverArt finds into a slideshow while the album plays. Same install as this one.
 
+### 🎧 Also from me: EverEQ
+
+Had a hearing test? **[EverEQ](https://github.com/malbers/evereq)** turns your audiogram into a Parametric EQ for your Eversolo. You type in the chart with the remote, it works out the EQ, walks you through entering it on the Eversolo's own EQ screen, then reads it back and tells you whether every band landed. It only reads, it never changes anything on your player. Free, and it installs the same way.
+
 ## What it never does
 
 - It never changes, renames, moves or deletes your music, tags or folders.
@@ -150,7 +154,7 @@ No network needed.
 4. **Tap `AddMyCoverArt-<version>.apk`, then Install.** If it asks to allow installs from unknown sources, turn that on for Files.
 5. **Tap Done**, then find it in the **Apps** tab.
 
-**Tip:** one thumb drive can carry all three of my Eversolo apps (AddMyCoverArt, [FixMyRips](https://github.com/malbers/fixmyrips) and [EverSignal](https://github.com/malbers/eversignal)), so you can install them in one go.
+**Tip:** one thumb drive can carry all four of my Eversolo apps (AddMyCoverArt, [FixMyRips](https://github.com/malbers/fixmyrips), [EverEQ](https://github.com/malbers/evereq) and [EverSignal](https://github.com/malbers/eversignal)), so you can install them in one go.
 
 ### Option B: the Eversolo's upload page
 
@@ -354,14 +358,8 @@ Contributions are welcome. Anything you submit to this repository is accepted un
 
 Free, and made for the same Eversolo:
 
-### 📊 EverSignal: see what your Eversolo is really playing
+- 📊 **[EverSignal](https://github.com/malbers/eversignal): see what your Eversolo is really playing.** A now-playing screen for Eversolo streamers (DMP-A6, A8, T8, T10, Play and more) that shows the whole signal path, from the file to the output port, and tells you in plain words whether it's bit-perfect. It also measures each album's dynamic range, shows lyrics in time with the music, and its Full-Screen Album Mode turns the booklet pages AddMyCoverArt finds into a slideshow. On an album with just its cover, one tap brings you straight back here to find more. **[Get EverSignal](https://github.com/malbers/eversignal#download)**
+- 🎧 **[EverEQ](https://github.com/malbers/evereq): tune your Eversolo to your hearing.** Type in your hearing test (audiogram) with the remote and EverEQ works out a Parametric EQ for it, walks you through entering it on the Eversolo's own EQ screen, then reads it back and tells you if every band landed. It can also export all your EQ configs, which the Eversolo's own backup doesn't include. It only reads, it never changes anything on your player. **[Get EverEQ](https://github.com/malbers/evereq#download)**
+- 🔧 **[FixMyRips](https://github.com/malbers/fixmyrips): fix the tags on your rips.** Fixes the tags the Eversolo CD Ripper leaves broken (track numbers that start at 0, missing track totals, missing disc numbers), shows every change before making it, and lets you undo it. Bonus: scan a CD's barcode with your phone and it tells you whether that disc is already ripped.
 
-Ever wondered whether your music reaches your DAC untouched? **[EverSignal](https://github.com/malbers/eversignal)** is a now-playing screen for Eversolo streamers (DMP-A6, A8, T8, T10, Play and more) that shows the whole signal path, from the file to the output port, and tells you in plain words whether it's bit-perfect. It measures each album's dynamic range right on the Eversolo, shows lyrics in time with the music, and its Full-Screen Album Mode turns the booklet pages AddMyCoverArt finds into a slideshow while the album plays. On an album with just its cover, one tap brings you straight back here to find more.
-
-**[Get EverSignal](https://github.com/malbers/eversignal#download)** · same install as this one.
-
-### 🔧 FixMyRips: fix the tags on your rips
-
-**[FixMyRips](https://github.com/malbers/fixmyrips)** fixes the tags the Eversolo CD Ripper leaves broken (track numbers that start at 0, missing track totals, missing disc numbers), shows every change before making it, and lets you undo it. Bonus: scan a CD's barcode with your phone and it tells you whether that disc is already ripped.
-
-And the videos that go with all three: **[youtube.com/@malbers](https://www.youtube.com/@malbers)**
+All of them install the same way as this one. And the videos that go with all four: **[youtube.com/@malbers](https://www.youtube.com/@malbers)**
