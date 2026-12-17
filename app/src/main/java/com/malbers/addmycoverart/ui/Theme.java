@@ -157,7 +157,9 @@ public final class Theme {
 
     // ---- buttons (handoff "Buttons"): 60 tall, radius 30. The focus ring sits 3 outside the body (3 wide), so
     // every button carries a 6 margin inside its bounds; the visible body stays exactly 60.
-    public static final int PRIMARY = 0, GHOST = 1, QUIET = 2;
+    public static final int PRIMARY = 0, GHOST = 1, QUIET = 2,
+            /** AM6 (Pierre C., Michael 12/17): a button drawn over a picture; solid dark backing so it reads on any page. */
+            OVER = 3;
     private static final float RING_GAP = 3, RING_W = 3, RING_OUT = RING_GAP + RING_W;
 
     public static TextView button(Context c, String label, int kind, View.OnClickListener l) {
@@ -171,13 +173,13 @@ public final class Theme {
         b.setIncludeFontPadding(false);
         b.setFocusable(true);
         b.setClickable(true);
-        float padH = kind == PRIMARY ? 34 : kind == GHOST ? 29 : 20;
+        float padH = kind == PRIMARY ? 34 : kind == GHOST || kind == OVER ? 29 : 20;
         b.setMinHeight(d(60 + 2 * RING_OUT));
         b.setHeight(d(60 + 2 * RING_OUT));
-        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(kind == PRIMARY ? 22 : kind == GHOST ? 21 : 20));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(kind == PRIMARY ? 22 : kind == GHOST || kind == OVER ? 21 : 20));
         b.setTypeface(hanken(c, kind == PRIMARY ? 600 : 500));
         if (kind == PRIMARY) b.setTextColor(ON_ACCENT);
-        else if (kind == GHOST) b.setTextColor(TEXT);
+        else if (kind == GHOST || kind == OVER) b.setTextColor(TEXT);
         else b.setTextColor(new ColorStateList(
                 new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_hovered}, {android.R.attr.state_focused}, {}},
                 new int[]{TEXT, TEXT, TEXT, TEXT_2}));
@@ -208,9 +210,9 @@ public final class Theme {
     }
 
     private static Drawable buttonBg(int kind) {
-        int fill = kind == PRIMARY ? ACCENT : kind == GHOST ? WASH : Color.TRANSPARENT;
-        int pressed = kind == PRIMARY ? ACCENT_PRESSED : kind == GHOST ? 0x1AF2EDE4 : WASH;
-        int stroke = kind == GHOST ? LINE_STRONG : 0;
+        int fill = kind == PRIMARY ? ACCENT : kind == GHOST ? WASH : kind == OVER ? 0xE0141414 : Color.TRANSPARENT;
+        int pressed = kind == PRIMARY ? ACCENT_PRESSED : kind == GHOST ? 0x1AF2EDE4 : kind == OVER ? 0xF0302E2B : WASH;
+        int stroke = kind == GHOST ? LINE_STRONG : kind == OVER ? 0x59F2EDE4 : 0;
         int ring = kind == PRIMARY ? TEXT : ACCENT;
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_focused}, withRing(body(pressed, stroke, 1), ring));

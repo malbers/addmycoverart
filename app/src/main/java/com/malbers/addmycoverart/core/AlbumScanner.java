@@ -96,6 +96,27 @@ public final class AlbumScanner {
         return best;
     }
 
+    /** iTunes Store purchases with Apple's copy protection (.m4p). The A6 reads their tags but can't play them. */
+    public static boolean isProtectedName(String name) {
+        return name.toLowerCase(Locale.ROOT).endsWith(".m4p");
+    }
+
+    /**
+     * 1.1.7.1 (Dave M.: "No albums in this folder" on an iTunes folder): true when the folder holds .m4p files
+     * directly and no other audio, so the empty-folder screen can say why instead of staying silent. The files are
+     * left out of albums on purpose, since the player can't play them.
+     */
+    public static boolean holdsOnlyProtected(File dir) {
+        String[] names = dir.list();
+        if (names == null) return false;
+        boolean any = false;
+        for (String n : names) {
+            if (isAudioName(n)) return false;
+            if (isProtectedName(n)) any = true;
+        }
+        return any;
+    }
+
     /** 1.1.2: a folder with music in it, directly or one level down (an album, or an artist folder of albums). */
     public static boolean holdsMusic(File dir) {
         File[] kids = dir.listFiles();

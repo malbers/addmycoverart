@@ -285,8 +285,8 @@ public final class PictureViewer {
             // shortcut; the confirm (Cancel focused) is unchanged.
             // test2 (Michael on the Gen 1: top left is "a weird spot there, let's move it top right"): top RIGHT, 26 further
             // in than the bottom pill, the same room EverSignal's ZOOM keeps from the Eversolo's spinning disc.
-            coverPill[0] = Theme.button(c, "Set as cover", Theme.GHOST, v -> askCover.run());
-            TextView delete = Theme.button(c, "Delete", Theme.GHOST, v -> askDelete.run());
+            coverPill[0] = Theme.button(c, "Set as cover", Theme.OVER, v -> askCover.run());
+            TextView delete = Theme.button(c, "Delete", Theme.OVER, v -> askDelete.run());
             FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
             dl.bottomMargin = Theme.d(16);
