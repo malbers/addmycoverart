@@ -1358,9 +1358,7 @@ public class MainActivity extends Activity {
                 ExtrasLookup.Match m2 = list.get(0);
                 File cache = extrasCache(m2.releaseId);
                 try {
-                    for (int i = 0; i < m2.extras.size() && g == edsGen; i++) {
-                        download(http, m2.extras.get(i).thumbUrl, new File(cache, i + "-250.jpg"));
-                    }
+                    downloadPreviews(m2.extras, cache, new File[m2.extras.size()], m2.extras.size(), () -> g == edsGen, false);
                 } catch (java.io.IOException ignored) {
                     // Next edition fetches whatever is missing, and says so if it still can't
                 }
@@ -1430,7 +1428,8 @@ public class MainActivity extends Activity {
             File[] th = new File[m.extras.size()];
             String err = null;
             try {
-                for (int i = 0; i < th.length; i++) th[i] = download(http, m.extras.get(i).thumbUrl, new File(cache, i + "-250.jpg"));
+                // AM7: the first screenful decides when the edition shows; the rest fill in as they arrive
+                downloadPreviews(m.extras, cache, th, PREVIEW_FIRST, () -> closeMatches == list, true);
             } catch (java.io.IOException e) {
                 err = com.malbers.addmycoverart.core.ArtLookup.isBusy(e) ? "The cover database is busy. Try again in a minute."
                         : com.malbers.addmycoverart.core.NetFailure.describe(e, new Date());
@@ -1654,6 +1653,60 @@ public class MainActivity extends Activity {
         return tmp.renameTo(to) ? to : null;
     }
 
+    /** AM7 (Michael 12/17: "it takes so long I cancel"): previews per download batch, and how many make the first screenful. */
+    private static final int PREVIEW_PARALLEL = 4, PREVIEW_FIRST = 7;
+
+    /**
+     * AM7: fetches each picture's preview, {@link #PREVIEW_PARALLEL} at a time (each is its own ~2 s round trip, so
+     * one after another a 14-picture edition took about half a minute). Returns once the first {@code first} are in
+     * (pass the full count to wait for all); the rest keep landing in {@code out} and, when {@code late}, are
+     * pushed into the tiles on screen. Background thread only. Throws the first failure among the awaited ones.
+     */
+    private void downloadPreviews(List<CaaExtras.Extra> xs, File cache, File[] out, int first,
+                                  java.util.function.BooleanSupplier wanted, boolean late) throws java.io.IOException {
+        int n = xs.size();
+        if (n == 0) return;
+        int wait = Math.min(first, n);
+        java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(wait);
+        java.util.concurrent.atomic.AtomicReference<java.io.IOException> err = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(Math.min(PREVIEW_PARALLEL, n));
+        for (int i = 0; i < n; i++) {
+            final int k = i;
+            pool.execute(() -> {
+                try {
+                    if (!wanted.getAsBoolean() || err.get() != null) return;
+                    File f = download(new UrlHttp(BuildConfig.USER_AGENT), xs.get(k).thumbUrl, new File(cache, k + "-250.jpg"));
+                    out[k] = f;
+                    if (late && k >= wait && f != null) runOnUiThread(() -> thumbArrived(out, k));
+                } catch (java.io.IOException e) {
+                    err.compareAndSet(null, e);
+                } finally {
+                    if (k < wait) gate.countDown();
+                }
+            });
+        }
+        pool.shutdown();
+        try {
+            gate.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new java.io.IOException("interrupted");
+        }
+        java.io.IOException e = err.get();
+        if (e != null) throw e;
+    }
+
+    /** UI thread: a preview that landed after its edition showed goes into its tile. */
+    private void thumbArrived(File[] arr, int i) {
+        if (arr != foundThumb || i >= foundThumbViews.size() || arr[i] == null) return;
+        CoverView v = foundThumbViews.get(i);
+        v.setEmpty();
+        CoverLoader.get().load(arr[i], Theme.d(THUMB), b -> {
+            if (b == null) v.setBlank(CoverView.MUTED, "");
+            else v.setImage(b);
+        });
+    }
+
     private static int minSide(File f) {
         if (f == null) return 0;
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -1704,9 +1757,7 @@ public class MainActivity extends Activity {
                 state = ART_FOUND;
                 File cache = extrasCache(r.releaseId);
                 try {
-                    for (int i = 0; i < x.size() && gen == artGen; i++) {
-                        thumbs[i] = download(http, x.get(i).thumbUrl, new File(cache, i + "-250.jpg"));
-                    }
+                    downloadPreviews(x, cache, thumbs, PREVIEW_FIRST, () -> gen == artGen, true);
                     // the online front against the album's own cover (Michael: "might be better than my local copy")
                     if (has && CaaExtras.FRONT.equals(x.get(0).kind) && gen == artGen) {
                         bigs[0] = download(http, x.get(0).saveUrl, new File(cache, "0-1200.jpg"));
@@ -1741,12 +1792,10 @@ public class MainActivity extends Activity {
                 foundThumb = thumbs;
                 foundBig = bigs;
                 frontBigger = big;
+                // m4p4 (Michael 12/17: "it auto-selects and then I have to unselect"): nothing is ticked on a first
+                // match; he picks. (Before: everything except the online front of an album that has a cover, unless
+                // bigger, and never what was already in the folder.)
                 selected = new boolean[x.size()];
-                for (int i = 0; i < x.size(); i++) {
-                    // everything selected, except the online front of an album that has a cover unless it is bigger
-                    // tags4 D1: and never what's already in the folder
-                    selected[i] = !alr[i] && (!(has && CaaExtras.FRONT.equals(x.get(i).kind)) || big);
-                }
                 // iso10: with a sure match (or none with pictures), list the other editions while this one shows
                 if (st == ART_FOUND || st == ART_FRONT_ONLY || st == ART_NO_PICTURES) startEditionLoader(a, has, r.releaseId);
                 artState = st;
@@ -1766,9 +1815,7 @@ public class MainActivity extends Activity {
             for (ExtrasLookup.Match m : r.close) {
                 File cache = extrasCache(m.releaseId);
                 File[] th = new File[m.extras.size()], bg = new File[m.extras.size()];
-                for (int i = 0; i < th.length && gen == artGen; i++) {
-                    th[i] = download(http, m.extras.get(i).thumbUrl, new File(cache, i + "-250.jpg"));
-                }
+                downloadPreviews(m.extras, cache, th, th.length, () -> gen == artGen, false);
                 thumbs.add(th);
                 bigs.add(bg);
                 already.add(new boolean[th.length]); // filled in by fetchBigs when this one is shown (tags5)
@@ -1860,10 +1907,13 @@ public class MainActivity extends Activity {
     }
 
     private final List<View> foundCells = new ArrayList<>();
+    /** AM7: the preview view of each tile in the found row, so late previews can be put in without a re-render. */
+    private final List<CoverView> foundThumbViews = new ArrayList<>();
 
     /** 07d: the pictures found, 120 each. Tap = full screen; the check badge (its own 48 target) = in or out. */
     private View foundRow() {
         foundCells.clear();
+        foundThumbViews.clear();
         android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(this);
         sc.setHorizontalScrollBarEnabled(false);
         sc.setClipToPadding(false);
@@ -1885,6 +1935,7 @@ public class MainActivity extends Activity {
             cell.setClickable(true);
             cell.setBackground(thumbBg());
             CoverView thumb = new CoverView(this, t);
+            foundThumbViews.add(thumb);
             File f = foundThumb.length > i ? foundThumb[i] : null;
             if (f == null) thumb.setBlank(CoverView.MUTED, "");
             else {
