@@ -778,6 +778,8 @@ public class MainActivity extends Activity {
                     s.missing > 0 ? " · " + s.missing + " no cover" : null, Theme.ACCENT);
         } else if (s.subfolders > 0) {
             t.meta = TileGrid.plain(plural(s.subfolders, "folder"), Theme.TEXT_3);
+        } else if (AlbumScanner.holdsOnlyProtected(s.dir)) {
+            t.meta = TileGrid.plain("Protected iTunes files", Theme.TEXT_3);
         } else {
             t.meta = TileGrid.plain("Empty", Theme.TEXT_3);
         }
@@ -794,19 +796,30 @@ public class MainActivity extends Activity {
 
     /** 02c: nothing to show in this folder. */
     private void showEmptyFolder(File dir) {
-        frameFull(Screen.BROWSE, dir.getPath(), emptyBody("There are no music files or album folders in " + dir.getName()
+        // 1.1.7.1: iTunes Store files (.m4p) are protected; the A6 reads their tags but can't play them, so they are
+        // left out of albums. Say that, instead of "no music files" (Dave M., 12/17).
+        if (AlbumScanner.holdsOnlyProtected(dir)) {
+            frameFull(Screen.BROWSE, dir.getPath(), emptyBody("Protected iTunes files",
+                    "The tracks in " + dir.getName() + " are .m4p files. Those are iTunes Store purchases with Apple's copy"
+                    + " protection, and the player can't play them properly, so they are left out. Unprotected copies"
+                    + " (.m4a) will show up here."), true, null, null,
+                    Theme.button(this, "Up one folder", Theme.PRIMARY, v -> goUp()));
+            return;
+        }
+        frameFull(Screen.BROWSE, dir.getPath(), emptyBody("No albums in this folder",
+                "There are no music files or album folders in " + dir.getName()
                 + ". Go up and pick the folder that holds your albums."), true, null, null,
                 Theme.button(this, "Up one folder", Theme.PRIMARY, v -> goUp()));
     }
 
-    private LinearLayout emptyBody(String text) {
+    private LinearLayout emptyBody(String heading, String text) {
         LinearLayout body = Ui.column(this);
         body.setGravity(Gravity.CENTER);
         body.setPadding(Theme.d(40), 0, Theme.d(40), Theme.d(40));
         CoverView blank = new CoverView(this, Theme.d(120));
         blank.setBlank(CoverView.MUTED, "");
         body.addView(blank);
-        TextView h = Theme.text(this, "No albums in this folder", 30, 700, Theme.TEXT);
+        TextView h = Theme.text(this, heading, 30, 700, Theme.TEXT);
         h.setPadding(0, Theme.d(16), 0, Theme.d(16));
         body.addView(h);
         TextView p = Theme.lineHeight(Theme.text(this, text, 21, 400, Theme.TEXT_2), 1.45f);
@@ -931,7 +944,8 @@ public class MainActivity extends Activity {
         int total = r.missing.size() + r.withArt.size();
         String scope = scanRoot.getName();
         if (total == 0) {
-            frameFull(Screen.RESULTS, scanRoot.getPath(), emptyBody("There are no music files in " + scope
+            frameFull(Screen.RESULTS, scanRoot.getPath(), emptyBody("No albums in this folder",
+                    "There are no music files in " + scope
                     + ". Pick the folder that holds your albums."), true, null, null,
                     Theme.button(this, backLabel(browseName(scanRoot)), Theme.PRIMARY, v -> showBrowse(scanRoot)));
             return;

@@ -95,4 +95,16 @@ public class AlbumScannerTest {
         assertTrue(AlbumScanner.isAudioName("x.DSF"));
         assertFalse(AlbumScanner.isAudioName("x.cue"));
     }
+
+    @Test
+    public void protectedItunesFolderIsNotAlbumButIsRecognised() throws Exception {
+        File only = dir("The Band/Big Pink", "01 Tears of Rage.m4p", "03 In a Station.m4p", "folder.jpg");
+        File mixed = dir("The Band/Mixed", "01 a.m4p", "02 b.m4a");
+        File none = dir("The Band/Empty", "folder.jpg");
+        assertTrue(AlbumScanner.isProtectedName("01 X.M4P"));
+        assertFalse(AlbumScanner.isAudioName("01 X.m4p"));
+        assertTrue(AlbumScanner.holdsOnlyProtected(only));
+        assertFalse(AlbumScanner.holdsOnlyProtected(mixed));
+        assertFalse(AlbumScanner.holdsOnlyProtected(none));
+    }
 }
