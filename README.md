@@ -265,6 +265,12 @@ An APK with a different signer did not come from here.
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
 
+**1.1.8** (17 December 2026)
+- **Previews load much faster!** Find more art and Other editions used to fetch every preview one at a time before showing anything. Now they load four at a time, an edition appears as soon as its first screenful is in, and the rest fill in as they arrive. Thanks to Pierre C. for pointing at the wait.
+- **You pick, it doesn't!** A first match no longer ticks pictures for you. Tick the ones you want; Save reads "Nothing selected" until you do.
+- **Buttons you can read on any picture!** **Set as cover** and **Delete** in the full-screen viewer now sit on a solid dark pill, so they show up even over a white booklet page. Thanks to Pierre C.
+- **iTunes files, explained!** A folder of `.m4p` files (iTunes Store purchases with Apple's copy protection) now says so, with "Protected iTunes files" on its tile, instead of "No albums in this folder". The player can't play those files properly, so they are still left out. Thanks to Dave M.
+
 **1.1.7** (12 December 2026)
 - **Delete moved out of the way!** In the full-screen viewer, **Delete** now sits on its own at the top right, away from **Set as cover** at the bottom right, so you can't hit one when you meant the other. It still asks first and names the file, with Cancel the default. Thanks to Pierre C.
 
