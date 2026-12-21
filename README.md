@@ -31,6 +31,7 @@ https://github.com/user-attachments/assets/54d0f010-9a96-4dae-8f8f-98a5bba33a92
 
 - [What people are saying](#what-people-are-saying)
 - [What it does](#what-it-does)
+- [What happens on its own, and what waits for you](#what-happens-on-its-own-and-what-waits-for-you)
 - [Find more art: booklets, back covers, disc art](#find-more-art-booklets-back-covers-disc-art)
 - [What it never does](#what-it-never-does)
 - [Where the covers come from](#where-the-covers-come-from)
@@ -76,6 +77,19 @@ From the *Eversolo DMP-A6 Users & Friends* group on Facebook:
 **It can check your rips.** On the Scan Results screen, **Rip Error Check** compares each album with its release and lists missing tracks, empty tracks and tracks much shorter than they should be. It only reports; it never touches a file. **Save report** keeps the list as a text file in Download.
 
 **It keeps itself up to date.** Once a day it checks for a new version. When one is out, a green **Update** button appears at the top of the screen; tap it to download, then tap **Install**. No computer needed. See [Updating later](#updating-later).
+
+## What happens on its own, and what waits for you
+
+Nothing is fetched or saved until you tap. There's no background service, and playing an album doesn't make the app fetch anything.
+
+- **Scanning only looks.** It reads your folders and shows which albums have no cover.
+- **Missing covers, a whole folder at a time.** Tap **Fetch album art** and it works through the albums with no cover, one by one, showing each cover as it saves `folder.jpg`. Your tap on **Fetch album art** is the go-ahead: it doesn't stop to ask about each cover. Albums that already have a cover are skipped. You can stop part-way.
+- **Everything else is one album at a time, and your pick.** Back covers, booklets, disc art: open the album, tap **Find more art**, tick the ones you want, tap **Save**. Editions differ, so the app doesn't guess which booklet is yours.
+- **It can take a minute.** MusicBrainz and the Cover Art Archive limit how often anyone can ask, so the app paces itself.
+
+**An easy way to fill in as you listen:** in EverSignal, when an album has only its cover, tap **Open AddMyCoverArt**, pick your pictures, then tap Back.
+
+**If you sync your music from a computer:** a mirror sync removes whatever isn't on the computer, including new pictures. Copy the new `folder.jpg` files and `Scans` folders back to your computer first, and they'll stay.
 
 ## Find more art: booklets, back covers, disc art
 
