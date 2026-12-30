@@ -52,6 +52,64 @@ public class ArtLookupTest {
         return "{\"releases\":[" + String.join(",", releases) + "]}";
     }
 
+    // ---- 1.1.9 F2: the artist's name in front of the album tag ----
+
+    @Test
+    public void sanQuentinIsFoundWithoutTheArtistInFront() {
+        // Michael's cue-rip tag, 2026-11-23: zero matches until the tag was fixed by hand
+        Tags t = new Tags("Johnny Cash    At San Quentin (The Complete 1969 Concert)", "Johnny Cash", null, null, false);
+        Album a = album("/m/Johnny Cash/San Quentin rip", 18);
+        FakeHttp http = new FakeHttp()
+                .on("release%3A%22At%20San%20Quentin%22", search(release("sq", "At San Quentin", "Johnny Cash", 18, 100, "rg")))
+                .on("ws/2/release/?query", search())
+                .on("release/sq/front-1200", JPEG);
+        LookupResult r = new ArtLookup(http).find(a, t);
+        assertArrayEquals(JPEG, r.image);
+        assertTrue(r.source.contains("release/sq/"));
+    }
+
+    @Test
+    public void artistPrefixIsTriedLastAndStaysStrict() {
+        Tags t = new Tags("Van Halen II", "Van Halen", null, null, false);
+        List<String[]> terms = ArtLookup.searchTerms(album("/m/Van Halen/Van Halen II", 10), t);
+        assertEquals("Van Halen II", terms.get(0)[1]);
+        assertEquals("II", terms.get(terms.size() - 1)[1]);
+        // a different title still isn't accepted
+        FakeHttp http = new FakeHttp().on("ws/2/release/?query", search(release("x", "III", "Van Halen", 10, 100, "rg")));
+        assertNull(new ArtLookup(http).find(album("/m/Van Halen/Van Halen II", 10), t).image);
+    }
+
+    @Test
+    public void withoutArtistOnlyCutsAWholeLeadingName() {
+        assertEquals("Moon Safari", ArtLookup.withoutArtist("Air", "Air - Moon Safari"));
+        assertEquals("Help!", ArtLookup.withoutArtist("The Beatles", "Beatles: Help!"));
+        assertNull(ArtLookup.withoutArtist("Air", "Airbag"));
+        assertNull(ArtLookup.withoutArtist("Air", "Moon Safari"));
+        assertNull(ArtLookup.withoutArtist("Boston", "Boston"));
+        assertNull(ArtLookup.withoutArtist("Boston", "Boston (Remastered)"));
+        assertNull(ArtLookup.withoutArtist("Johnny Cash", "Johnny Cash's Greatest"));
+    }
+
+    // ---- 1.1.9 P3: Search by name ----
+
+    @Test
+    public void typedNamesAreTheOnlyThingSearched() {
+        List<String[]> terms = ArtLookup.searchTerms(album("/m/Wrong Folder/Wrong Album", 10), Tags.typed(" Air ", " Moon Safari "));
+        assertEquals(1, terms.size());
+        assertArrayEquals(new String[]{"Air", "Moon Safari"}, terms.get(0));
+    }
+
+    @Test
+    public void suggestionFillsTheBoxesFromTagsOrFolder() {
+        assertArrayEquals(new String[]{"Air", "Moon Safari"},
+                ArtLookup.suggestion(album("/m/x/y", 10), new Tags("Moon Safari (Remastered)", "Air", null, null, false)));
+        assertArrayEquals(new String[]{"Air", "Moon Safari"}, ArtLookup.suggestion(album("/m/Air - Moon Safari", 10), Tags.EMPTY));
+        assertArrayEquals(new String[]{"", "Moon Safari"}, ArtLookup.suggestion(album("/Moon Safari", 10), Tags.EMPTY));
+        // reopened after a typed search: what was typed
+        assertArrayEquals(new String[]{"Air", "Talkie Walkie"},
+                ArtLookup.suggestion(album("/m/Air - Moon Safari", 10), Tags.typed("Air", "Talkie Walkie")));
+    }
+
     @Test
     public void mbidHit() {
         FakeHttp http = new FakeHttp().on("release/mb-1/front-1200", JPEG);

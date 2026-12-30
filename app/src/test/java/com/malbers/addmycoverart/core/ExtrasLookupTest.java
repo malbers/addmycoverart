@@ -48,6 +48,20 @@ public class ExtrasLookupTest {
         assertEquals(1, r.extras.size());
     }
 
+    /** 1.1.9 P3: typed names find the album whatever the folder says, for the first match and for Other editions. */
+    @Test
+    public void typedNamesFindTheAlbumAndItsEditions() {
+        ArtLookupTest.FakeHttp http = new ArtLookupTest.FakeHttp()
+                .on("release%3A%22Aventine%22", "{\"releases\":[" + rel("a", 11, "2013") + "]}")
+                .on("musicbrainz.org/ws/2/release/?query", "{\"releases\":[]}")
+                .on("coverartarchive.org/release/a/", "{\"images\":[" + img("Back", 1) + "]}");
+        Album wrong = album("/m/Wrong Artist/Wrong Title", 11);
+        Tags typed = Tags.typed("Agnes Obel", "Aventine");
+        assertEquals("a", new ExtrasLookup(http).find(wrong, typed, true).releaseId);
+        assertEquals("a", new ExtrasLookup(http).editions(wrong, typed, true).releaseId);
+        for (String u : http.asked) assertFalse(u, u.contains("Wrong"));
+    }
+
     @Test
     public void notInDatabaseAndNoPictures() {
         ArtLookupTest.FakeHttp none = new ArtLookupTest.FakeHttp().on("musicbrainz.org/ws/2/release/?query", "{\"releases\":[]}");
