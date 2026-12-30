@@ -1,6 +1,6 @@
 # AddMyCoverArt Privacy Policy
 
-Effective 23 November 2026 (version 1.1.0; previous version effective 28 October 2026). Applies to the AddMyCoverArt Android app, made by Michael Albers.
+Effective 30 December 2026 (version 1.1.9; previous version effective 23 November 2026). Applies to the AddMyCoverArt Android app, made by Michael Albers.
 
 ## The short version
 
@@ -15,7 +15,7 @@ AddMyCoverArt does not collect, store or share any personal information. It has 
 
 ## What the app sends over the internet
 
-- **MusicBrainz** (`musicbrainz.org`) and the **Cover Art Archive** (`coverartarchive.org`): to find a cover or more pictures for an album, the app sends the album's MusicBrainz ID if it has one, or otherwise the artist name, album title and track count taken from your tags or folder names. These services are run by the MetaBrainz Foundation; see their privacy policy at https://metabrainz.org/privacy. The Cover Art Archive's pictures are downloaded from the **Internet Archive** (`archive.org`), which stores them: https://archive.org/about/terms.
+- **MusicBrainz** (`musicbrainz.org`) and the **Cover Art Archive** (`coverartarchive.org`): to find a cover or more pictures for an album, the app sends the album's MusicBrainz ID if it has one, or otherwise the artist name, album title and track count taken from your tags or folder names. If you use Search by name, it sends the artist and album you type instead. These services are run by the MetaBrainz Foundation; see their privacy policy at https://metabrainz.org/privacy. The Cover Art Archive's pictures are downloaded from the **Internet Archive** (`archive.org`), which stores them: https://archive.org/about/terms.
 - **GitHub** (`api.github.com`): at most once a day, the app checks whether a newer version has been released. If you tap the update button, it downloads the new APK from GitHub. GitHub's privacy statement: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement.
 
 Like any internet request, these services can see your device's IP address. The app sends no other information about you, your device or your library, and it does not send any identifier of its own.
