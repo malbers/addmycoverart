@@ -142,9 +142,9 @@ Had a hearing test? **[EverEQ](https://github.com/malbers/evereq)** turns your a
 
 **Fetch all** only saves a match it is confident about: same title, same artist, closest track count. A skipped album is better than the wrong cover. Mix CDs, home recordings and obscure compilations will show up as "Couldn't find", which is expected.
 
-**Find more art** goes further, because there you see everything before anything is saved. When there's no sure match it shows **close matches** (a slightly different spelling, *Midnight* for *Midnite*), clearly labelled and with nothing ticked, so you decide. **Fetch more editions** looks wider still and lets you step through other editions of the album, most pictures first.
+**Find more art** goes further, because there you see everything before anything is saved. When there's no sure match it shows **close matches** (a slightly different spelling, *Midnight* for *Midnite*), clearly labelled and with nothing ticked, so you decide. Still not right? **Search by name** lets you type the artist and album yourself, for that search only. **Fetch more editions** looks wider still and lets you step through other editions of the album, most pictures first.
 
-The app contacts only `musicbrainz.org` and `coverartarchive.org` for covers and pictures (the Cover Art Archive serves its images from `archive.org`, the Internet Archive), pacing its requests to stay well inside MusicBrainz's limits, plus GitHub (`api.github.com`) at most once a day to see whether a newer version is out. Nothing about you or your music is sent. If MusicBrainz is busy, the app says so and you can try again a minute later.
+The app contacts only `musicbrainz.org` and `coverartarchive.org` for covers and pictures (the Cover Art Archive serves its images from `archive.org`, the Internet Archive), pacing its requests to stay well inside MusicBrainz's limits, plus GitHub (`api.github.com`) at most once a day to see whether a newer version is out. To look an album up it sends that album's MusicBrainz ID, or its artist, title and track count (from your tags or folder names, or as you typed them in Search by name). Nothing else about you or your music is sent. If MusicBrainz is busy, the app keeps trying for a little while, then says so and you can try again a minute later.
 
 ## Download
 
@@ -278,6 +278,12 @@ An APK with a different signer did not come from here.
 ## What's new
 
 Newest first. Every version is also on the [releases page](https://github.com/malbers/addmycoverart/releases).
+
+**1.1.9** (30 December 2026)
+- **Search by name!** Wrong tags, odd folder name, no match? Tap **Search by name** on the album page, type the artist and album yourself, and pick from what it finds. It's for that one search only: your tags, files and folders stay exactly as they are. Thanks to Václav H. for the idea.
+- **Busy database? It keeps trying!** When MusicBrainz is overloaded, the app now asks again every couple of seconds, up to eight times, instead of giving up after four.
+- **Straight to your exact edition!** If your files carry a MusicBrainz ID (the Eversolo CD Ripper writes one), Find more art goes straight to that edition's pictures and skips the search when it has some.
+- **Artist name stuck in the album title? Sorted!** An album tagged "Johnny Cash At San Quentin" is now also looked up as "At San Quentin".
 
 **1.1.8** (17 December 2026)
 - **Previews load much faster!** Find more art and Other editions used to fetch every preview one at a time before showing anything. Now they load four at a time, an edition appears as soon as its first screenful is in, and the rest fill in as they arrive. Thanks to Pierre C. for pointing at the wait.

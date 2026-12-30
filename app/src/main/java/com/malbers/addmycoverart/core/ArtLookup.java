@@ -34,6 +34,11 @@ public final class ArtLookup {
      * artist tag, e.g. Michael's "Cold play" in a "Coldplay" folder). Empty when there is no album name at all.
      */
     public static List<String[]> searchTerms(Album a, Tags t) {
+        if (t.typed) {   // 1.1.9 Search by name: exactly what was typed, nothing from the file or folder
+            List<String[]> only = new ArrayList<>();
+            addTerm(only, t.artist, t.album);
+            return only;
+        }
         String[] g = FolderNameParser.guess(a);
         String tagAlbum = FolderNameParser.isPlaceholder(t.album) ? null : t.album;
         String tagArtist = t.bestArtist();
@@ -45,7 +50,39 @@ public final class ArtLookup {
         // so an ISO also tries it the other way round, last.
         boolean iso = a.firstAudio != null && a.firstAudio.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".iso");
         if (iso && tagAlbum != null && tagArtist != null) addTerm(out, tagAlbum, tagArtist);
+        // 1.1.9 F2: an album name that starts with its artist ("Johnny Cash    At San Quentin (...)", a cue-rip tag)
+        // is also tried without it, after everything else. The title and artist checks stay as strict as ever.
+        for (String[] s : new ArrayList<>(out)) addTerm(out, s[0], withoutArtist(s[0], s[1]));
         return out;
+    }
+
+    /** 1.1.9 F2: the album name after a leading artist name, or null when it doesn't start with it or nothing is left. */
+    static String withoutArtist(String artist, String album) {
+        String want = Text.norm(artist);
+        if (want.isEmpty()) return null;
+        for (int i = 1; i < album.length(); i++) {
+            char c = album.charAt(i);
+            if (Character.isLetterOrDigit(c) || c == '\'' || c == '\u2019') continue;   // whole words, not "Cash's"
+            if (!Text.norm(album.substring(0, i)).equals(want)) continue;
+            String rest = album.substring(i).replaceFirst("^[\\s\\-\u2013\u2014:=_,./|]+", "").trim();
+            return Text.norm(rest).isEmpty() ? null : rest;
+        }
+        return null;
+    }
+
+    /** 1.1.9 Search by name: {artist, album} to start from, what the app would search first; "" where it knows none. */
+    public static String[] suggestion(Album a, Tags t) {
+        List<String[]> terms = searchTerms(a, t);
+        if (!terms.isEmpty()) return new String[]{terms.get(0)[0], searchTitle(terms.get(0)[1])};
+        String[] g = FolderNameParser.guess(a);
+        String artist = t.bestArtist() != null ? t.bestArtist() : g[0];
+        String album = !FolderNameParser.isPlaceholder(t.album) ? t.album : g[1];
+        return new String[]{artist == null ? "" : artist, album == null ? "" : album};
+    }
+
+    /** 1.1.9: true when a typed name has something to compare (Latin letters or digits, outside brackets). */
+    public static boolean searchable(String s) {
+        return !Text.norm(s).isEmpty();
     }
 
     private static void addTerm(List<String[]> out, String artist, String album) {

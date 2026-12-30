@@ -16,6 +16,8 @@ import org.junit.Test;
 /** Against a local socket server: "busy" answers are retried, real errors are not. */
 public class UrlHttpTest {
     private ServerSocket server;
+    /** Sent with every answer when set. */
+    private volatile String retryAfter;
 
     /** Answers call N with codes[N] (the last code repeats), body "call N". */
     private String serve(int... codes) throws Exception {
@@ -29,7 +31,7 @@ public class UrlHttpTest {
                     int code = codes[Math.min(i, codes.length - 1)];
                     byte[] body = ("call " + (i + 1)).getBytes(StandardCharsets.US_ASCII);
                     OutputStream o = s.getOutputStream();
-                    o.write(("HTTP/1.1 " + code + " X\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    o.write(("HTTP/1.1 " + code + " X\r\nContent-Length: " + body.length + (retryAfter == null ? "" : "\r\nRetry-After: " + retryAfter) + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                     o.write(body);
                     o.flush();
                 } catch (Exception e) {
@@ -55,10 +57,32 @@ public class UrlHttpTest {
     }
 
     @Test
-    public void givesUpAfterThreeRetries() throws Exception {
+    public void busyIsAskedEightTimesThenGivesUp() throws Exception {
         Http.Response r = new UrlHttp("t", 10).get(serve(503));
         assertEquals(503, r.code);
-        assertEquals("call 4", new String(r.body, StandardCharsets.US_ASCII));
+        assertEquals("call 8", new String(r.body, StandardCharsets.US_ASCII));
+    }
+
+    @Test
+    public void busySevenTimesStillGetsThrough() throws Exception {
+        Http.Response r = new UrlHttp("t", 10).get(serve(503, 503, 429, 503, 503, 503, 503, 200));
+        assertEquals(200, r.code);
+        assertEquals("call 8", new String(r.body, StandardCharsets.US_ASCII));
+    }
+
+    @Test
+    public void waitsAsLongAsTheServerAsksButNotForever() throws Exception {
+        retryAfter = "1";
+        long t0 = System.nanoTime();
+        assertEquals(200, new UrlHttp("t", 10).get(serve(503, 200)).code);
+        assertTrue(System.nanoTime() - t0 >= 900_000_000L);
+        server.close();
+        retryAfter = "120";   // too long to sit and wait: say busy at once
+        Http.Response r = new UrlHttp("t", 10).get(serve(503, 200));
+        assertEquals(503, r.code);
+        assertEquals("call 1", new String(r.body, StandardCharsets.US_ASCII));
+        assertEquals(0, UrlHttp.seconds(null));
+        assertEquals(0, UrlHttp.seconds("Wed, 30 Dec 2026 21:00:00 GMT"));
     }
 
     @Test

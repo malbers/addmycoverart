@@ -12,7 +12,13 @@ public final class UrlHttp implements Http {
     private static final long MB_GAP_MS = 1500;
     private static final int MAX_BODY = 15 * 1024 * 1024;
 
-    private static final int RETRIES = 3;
+    /**
+     * 1.1.9 B5: a busy MusicBrainz answers 503 with "Retry-After: 1" and lets every few calls through (measured
+     * 2026-12-30: 3 or 4 busy answers, then a good one). So ask again at a steady 2 s, up to 8 times in all, where
+     * it used to wait 2, 4 and 8 s and give up after 4. A server that asks for longer gets it, up to 10 s.
+     */
+    static final int BUSY_TRIES = 8;
+    private static final long MAX_RETRY_AFTER_MS = 10000;
     static final int TRANSPORT_RETRIES = 2;
     /** Cover Art Archive pictures are served by archive.org, which can take a while to start a reply. */
     private static final int READ_TIMEOUT_MS = 20000, ARCHIVE_READ_TIMEOUT_MS = 30000;
@@ -20,6 +26,8 @@ public final class UrlHttp implements Http {
     private final String userAgent;
     private final long backoffMs;
     private long lastMb;
+    /** The last answer's Retry-After, in ms; 0 when it had none. */
+    private long retryAfterMs;
 
     public UrlHttp(String userAgent) {
         this(userAgent, 2000);
@@ -39,25 +47,24 @@ public final class UrlHttp implements Http {
     }
 
     /**
-     * Retries "busy" answers (503/429), which MusicBrainz sends even to well-paced clients
-     * and one transport failure, with growing pauses.
+     * Retries "busy" answers (503/429), which MusicBrainz sends even to well-paced clients, at a steady pace
+     * ({@link #BUSY_TRIES}), and transport failures with growing pauses ({@link #TRANSPORT_RETRIES}).
      */
     @Override
     public synchronized Response get(String url) throws IOException {
-        IOException lastError = null;
-        for (int attempt = 0; attempt <= RETRIES; attempt++) {
-            if (attempt > 0) sleep(backoffMs << (attempt - 1));
+        int busy = 0, failed = 0;
+        while (true) {
             try {
                 Response r = once(url);
-                if ((r.code == 503 || r.code == 429) && attempt < RETRIES) continue;
-                return r;
+                if (r.code != 503 && r.code != 429) return r;
+                if (++busy >= BUSY_TRIES || retryAfterMs > MAX_RETRY_AFTER_MS) return r;
+                sleep(Math.max(backoffMs, retryAfterMs));
             } catch (IOException e) {
-                lastError = e;
                 // 1.1.0.1: two retries for a transport failure (was one); archive.org is sometimes slow, not down
-                if (attempt >= TRANSPORT_RETRIES) throw e;
+                if (++failed > TRANSPORT_RETRIES) throw e;
+                sleep(backoffMs << (failed - 1));
             }
         }
-        throw lastError != null ? lastError : new IOException("gave up");
     }
 
     private Response once(String url) throws IOException {
@@ -76,6 +83,7 @@ public final class UrlHttp implements Http {
                     url = new URL(u, c.getHeaderField("Location")).toString();
                     continue;
                 }
+                retryAfterMs = seconds(c.getHeaderField("Retry-After")) * 1000;
                 InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
                 return new Response(code, in == null ? new byte[0] : readAll(in));
             } catch (IOException e) {
@@ -86,6 +94,15 @@ public final class UrlHttp implements Http {
             }
         }
         throw new IOException("too many redirects");
+    }
+
+    /** Retry-After as whole seconds; 0 when missing or a date. */
+    static long seconds(String header) {
+        try {
+            return header == null ? 0 : Math.max(0, Long.parseLong(header.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private void pace() {

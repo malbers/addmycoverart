@@ -74,16 +74,21 @@ public final class ExtrasLookup {
 
     public Result find(Album a, Tags t, boolean albumHasCover) {
         try {
+            // 1.1.9 B4: the tagged ID is the exact edition, so ask the archive for it first. When it has pictures
+            // MusicBrainz isn't needed at all (Michael 12/30: "db seems to time out"; MusicBrainz was the busy one).
+            if (t.mbAlbumId != null) {
+                List<CaaExtras.Extra> x = listing(t.mbAlbumId, albumHasCover);
+                if (x != null && !x.isEmpty()) return new Result(FOUND, t.mbAlbumId, x);
+            }
             List<String> ids = lookup.releaseCandidates(a, t);
             if (ids.isEmpty()) return closeMatches(a, t, albumHasCover);
             String bestId = null;
             List<CaaExtras.Extra> best = null;
             int bestRank = Integer.MAX_VALUE;
             for (int i = 0; i < ids.size(); i++) {
+                if (ids.get(i).equals(t.mbAlbumId)) continue;   // asked above: no pictures
                 List<CaaExtras.Extra> x = listing(ids.get(i), albumHasCover);
                 if (x == null || x.isEmpty()) continue;
-                // the tagged ID is the exact edition: take it as soon as it has pictures
-                if (i == 0 && t.mbAlbumId != null && t.mbAlbumId.equals(ids.get(0))) return new Result(FOUND, ids.get(0), x);
                 // iso12 (Michael: "w many depeche. The first images are from vinyl"): the edition in the album's
                 // own format wins, then the one with the most pictures (LPs have the most scans, so they won before)
                 int rank = formatRank(lookup.formatOf(ids.get(i)), a);

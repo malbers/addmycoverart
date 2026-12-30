@@ -1132,6 +1132,9 @@ public class MainActivity extends Activity {
     private String artNetDetail;
     /** What Find more art searched for ("“Album” by Artist"), for the not-found panel; null = nothing to search. */
     private String artSearched;
+    /** 1.1.9 Search by name: the artist and album typed for this album's search; null = tags and folder as usual. */
+    private com.malbers.addmycoverart.core.Tags typedTags;
+    private android.app.Dialog searchDialog;
     /** 1.1.0.1: the same for a Fetch run that stopped on the network. */
     private volatile String fetchNetDetail;
     private int artGen;
@@ -1182,6 +1185,7 @@ public class MainActivity extends Activity {
         albumFrom = from;
         artState = ART_IDLE;
         artGen++;
+        typedTags = null;   // typed names belong to one visit of one album
         justSaved.clear();
         renderAlbum();
     }
@@ -1280,7 +1284,10 @@ public class MainActivity extends Activity {
         // bottom right, in order: back (+ Rip Error Check after a one-album scan), the panel's own buttons, the primary
         List<View> group = new ArrayList<>();
         if (artState != ART_LOOKING && artState != ART_FOUND) {
-            group.add(Theme.button(this, albumBackLabel(), Theme.GHOST, v -> albumBack()));
+            // 1.1.9: Search by name shares this bar, so a long folder name (or Rip Error Check beside it) means plain Back
+            String back = albumBackLabel();
+            if (from == FROM_SCAN || back.length() > 20) back = "‹ Back";
+            group.add(Theme.button(this, back, Theme.GHOST, v -> albumBack()));
             if (from == FROM_SCAN) group.add(ripCheckButton());
         }
         group.addAll(buttons);
@@ -1316,9 +1323,10 @@ public class MainActivity extends Activity {
         moreEds = null;
         moreEdsFailed = false;
         firstEdLabel = null;
+        com.malbers.addmycoverart.core.Tags typed = typedTags;
         new Thread(() -> {
             UrlHttp http = new UrlHttp(BuildConfig.USER_AGENT);
-            com.malbers.addmycoverart.core.Tags t = com.malbers.addmycoverart.core.TagReader.read(a.firstAudio);
+            com.malbers.addmycoverart.core.Tags t = typed != null ? typed : com.malbers.addmycoverart.core.TagReader.read(a.firstAudio);
             ExtrasLookup.Result r = new ExtrasLookup(http, () -> new UrlHttp(BuildConfig.USER_AGENT)).editions(a, t, has);
             List<ExtrasLookup.Match> list = new ArrayList<>();
             String label = null;
@@ -1504,6 +1512,7 @@ public class MainActivity extends Activity {
                         if (editionsMode) nextEdBtn = nb;   // iso10: says "Loading edition…" while previews come
                         buttons.add(nb);
                     }
+                    if (!editionsMode) buttons.add(searchByNameButton(Theme.GHOST));
                 } else {
                     LinearLayout head = Ui.row(this);
                     head.setGravity(Gravity.NO_GRAVITY);
@@ -1536,15 +1545,19 @@ public class MainActivity extends Activity {
                 // 1.1.1: say what was actually searched (Václav H. read the shelf folder "A" as the artist)
                 panelText(panel, "This album isn’t in the database", artSearched == null
                         ? "There’s no album name to search for: the tags don’t have one, and neither does the folder name. "
-                                + "Naming the folder Artist - Album can help."
-                        : "No match on MusicBrainz for " + artSearched + ". If the tags or the folder name differ from the "
-                                + "album’s real title, fixing them can help.", null);
-                return Theme.wide(Theme.button(this, "Done", Theme.PRIMARY, v -> artDone()));
+                                + "Search by name lets you type it."
+                        : typedTags != null
+                        ? "No match on MusicBrainz for " + artSearched + ". Check the spelling, or try a shorter title."
+                        : "No match on MusicBrainz for " + artSearched + ". If that isn’t the album’s real title, "
+                                + "Search by name lets you type it. Your tags and folders stay as they are.", null);
+                buttons.add(Theme.button(this, "Done", Theme.GHOST, v -> artDone()));
+                return searchByNameButton(Theme.PRIMARY);
             case ART_NO_PICTURES:
                 panelText(panel, "No pictures for this album yet",
                         "MusicBrainz knows this album, but nobody has added pictures of this edition to the Cover Art "
                                 + "Archive. Other editions may have some: try Other editions.", null);
                 buttons.add(moreEditionsButton("Other editions"));
+                buttons.add(searchByNameButton(Theme.GHOST));
                 return Theme.wide(Theme.button(this, "Done", Theme.PRIMARY, v -> artDone()));
             case ART_BUSY:
                 panelText(panel, "The cover database is busy", "It asked us to wait a moment. Try again in a minute. Nothing was changed.", null);
@@ -1595,9 +1608,132 @@ public class MainActivity extends Activity {
                         ? "Looks this album up on MusicBrainz and the Cover Art Archive for the back cover, booklet pages, disc and tray. You choose what to save."
                         : "Looks this album up on MusicBrainz and the Cover Art Archive for its front cover, plus any back cover, booklet pages, disc and tray.",
                         saveWhere);
-                return Theme.button(this, has ? "Find more art for this album" : "Find art for this album", Theme.PRIMARY, v -> startFind());
+                buttons.add(searchByNameButton(Theme.GHOST));
+                // after a one-album scan Rip Error Check is in the bar too, so the label is shorter to fit
+                return Theme.button(this, albumFrom == FROM_SCAN ? "Find more art"
+                        : has ? "Find more art for this album" : "Find art for this album", Theme.PRIMARY, v -> {
+                    typedTags = null;   // the plain button always means the album's own tags and folder
+                    startFind();
+                });
             }
         }
+    }
+
+    // ---------- Search by name (1.1.9, P3: Václav H. asked for "a field to manually enter the artist and the album") ----------
+
+    private TextView searchByNameButton(int kind) {
+        return Theme.button(this, "Search by name", kind, v -> openSearchByName());
+    }
+
+    /** Reads the tags off the UI thread (the drive may be asleep), then opens the two boxes, filled in. */
+    private void openSearchByName() {
+        Album a = album;
+        int gen = artGen;
+        com.malbers.addmycoverart.core.Tags typed = typedTags;
+        new Thread(() -> {
+            com.malbers.addmycoverart.core.Tags t = typed != null ? typed : com.malbers.addmycoverart.core.TagReader.read(a.firstAudio);
+            String[] s = com.malbers.addmycoverart.core.ArtLookup.suggestion(a, t);
+            runOnUiThread(() -> {
+                if (album != a || gen != artGen || screen != Screen.ALBUM || isFinishing()) return;
+                showSearchByName(a, s[0], s[1]);
+            });
+        }, "search-by-name").start();
+    }
+
+    /**
+     * Two boxes side by side in one short row at the TOP of the screen, so the on-screen keyboard (bottom half in
+     * landscape) covers neither them nor Search. The keyboard's own Next / Search keys work too.
+     */
+    private void showSearchByName(Album a, String artist, String title) {
+        if (searchDialog != null && searchDialog.isShowing()) return;
+        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar);
+        searchDialog = d;
+        LinearLayout box = Ui.column(this);
+        box.setBackground(Theme.round(Theme.SURFACE_RAISED, 16, Theme.LINE_STRONG, 1));
+        box.setPadding(Theme.d(28), Theme.d(20), Theme.d(22), Theme.d(12));
+        box.addView(Theme.text(this, "Search by name", 22, 600, Theme.TEXT));
+
+        android.widget.EditText artistBox = searchBox(artist, android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        android.widget.EditText albumBox = searchBox(title, android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        LinearLayout fields = Ui.row(this);
+        fields.setPadding(0, Theme.d(14), Theme.d(6), Theme.d(8));
+        fields.addView(labelled("Artist", artistBox), Ui.weight(2));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 3);
+        ap.leftMargin = Theme.d(16);
+        fields.addView(labelled("Album", albumBox), ap);
+        box.addView(fields);
+
+        Runnable go = () -> {
+            String ar = artistBox.getText().toString().trim(), al = albumBox.getText().toString().trim();
+            if (ar.isEmpty() || al.isEmpty()) { toast("Fill in both the artist and the album."); return; }
+            if (!com.malbers.addmycoverart.core.ArtLookup.searchable(ar)
+                    || !com.malbers.addmycoverart.core.ArtLookup.searchable(al)) {
+                toast("The search needs Latin letters or numbers in both boxes.");
+                return;
+            }
+            d.dismiss();
+            if (album != a || screen != Screen.ALBUM) return;
+            typedTags = com.malbers.addmycoverart.core.Tags.typed(ar, al);
+            startFind();
+        };
+        albumBox.setOnEditorActionListener((v, action, e) -> {
+            // a hardware Enter arrives as down and up: act once
+            if (e != null && e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+            go.run();
+            return true;
+        });
+
+        LinearLayout bar = Ui.row(this);
+        TextView note = Theme.text(this, "For this search only. Your tags, files and folders stay as they are.", 16, 400, Theme.TEXT_3);
+        note.setMaxLines(2);
+        bar.addView(note, Ui.weight(1));
+        bar.addView(Theme.button(this, "Cancel", Theme.GHOST, v -> d.dismiss()), Ui.wrap(Theme.d(12)));
+        bar.addView(Theme.button(this, "Search", Theme.PRIMARY, v -> go.run()), Ui.wrap(Theme.d(4)));
+        box.addView(bar);
+
+        d.setContentView(box);
+        android.view.Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            w.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.y = Theme.d(16);
+            w.setAttributes(lp);
+            w.setLayout(Theme.d(1100), WindowManager.LayoutParams.WRAP_CONTENT);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+        }
+        d.show();
+    }
+
+    private android.widget.EditText searchBox(String s, int action) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        e.setSingleLine(true);
+        e.setText(s);
+        e.setSelection(e.getText().length());
+        // without these a landscape keyboard takes the whole screen and hides the boxes
+        e.setImeOptions(action | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Theme.sp(20));
+        e.setTypeface(Theme.hanken(this, 500));
+        e.setTextColor(Theme.TEXT);
+        android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused}, Theme.round(Theme.GROUND, 10, Theme.ACCENT, 2));
+        bg.addState(new int[]{}, Theme.round(Theme.GROUND, 10, Theme.LINE_STRONG, 1));
+        e.setBackground(bg);
+        e.setPadding(Theme.d(16), Theme.d(14), Theme.d(16), Theme.d(14));
+        return e;
+    }
+
+    private LinearLayout labelled(String label, View field) {
+        LinearLayout c = Ui.column(this);
+        TextView l = Theme.text(this, label, 15, 500, Theme.TEXT_2);
+        l.setPadding(Theme.d(4), 0, 0, Theme.d(6));
+        c.addView(l);
+        c.addView(field, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return c;
     }
 
     private void panelText(LinearLayout panel, String title, String body, String footer) {
@@ -1720,7 +1856,8 @@ public class MainActivity extends Activity {
         Album a = album;
         boolean has = artFile(a) != null;
         int gen = ++artGen;
-        lookingText = null;
+        com.malbers.addmycoverart.core.Tags typed = typedTags;
+        lookingText = typed == null ? null : "Looking up “" + typed.album + "” by " + typed.artist + "…";
         wantNextEdition = false;
         edsGen++;            // a listing from an earlier Find no longer applies
         moreEds = null;
@@ -1729,7 +1866,7 @@ public class MainActivity extends Activity {
         renderAlbum();
         new Thread(() -> {
             UrlHttp http = new UrlHttp(BuildConfig.USER_AGENT);
-            com.malbers.addmycoverart.core.Tags t = com.malbers.addmycoverart.core.TagReader.read(a.firstAudio);
+            com.malbers.addmycoverart.core.Tags t = typed != null ? typed : com.malbers.addmycoverart.core.TagReader.read(a.firstAudio);
             ExtrasLookup.Result r = new ExtrasLookup(http).find(a, t, has);
             String searched = com.malbers.addmycoverart.core.ArtLookup.describeSearch(a, t);
             MatchFiles mf = new MatchFiles();
